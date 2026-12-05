@@ -1,0 +1,10 @@
+# Only dashboard source, project seed, and setup notes are versioned.
+/*
+!/.gitignore
+!/README.txt
+!/dashboard.js
+!/index.html
+!/seed.json
+!/server.cjs
+!/style.css
+!/youtube-sync.cjs
