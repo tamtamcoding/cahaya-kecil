@@ -10,7 +10,7 @@ const TEXT = {
     headline: 'Every little light can learn to count.',
     intro: 'Free maths games for ages 4 to 5, in English and Bahasa Melayu.',
     play: 'Play now',
-    tap: 'Tap the fireflies to light them up', all: 'All 10 are glowing! Tap to start again', light: 'Firefly',
+    tap: 'Tap the fireflies to light them up', all: 'All 10 are glowing! Tap to start again', light: 'Firefly', sound: 'Sound',
     gamesTitle: 'Eight games to grow with',
     games: ['Count up to 10', 'Match a number to a group', 'Find the missing number', 'See which has more', 'Add two groups', 'Take some away', 'Work out what comes next', 'Name the shapes'],
     parentsTitle: 'For grown-ups',
@@ -29,7 +29,7 @@ const TEXT = {
     headline: 'Setiap cahaya kecil boleh belajar mengira.',
     intro: 'Permainan matematik percuma untuk umur 4 hingga 5 tahun, dalam Bahasa Melayu dan Inggeris.',
     play: 'Main sekarang',
-    tap: 'Sentuh kelip-kelip untuk menyalakannya', all: 'Semua 10 menyala! Sentuh untuk mula semula', light: 'Kelip-kelip',
+    tap: 'Sentuh kelip-kelip untuk menyalakannya', all: 'Semua 10 menyala! Sentuh untuk mula semula', light: 'Kelip-kelip', sound: 'Bunyi',
     gamesTitle: 'Lapan permainan untuk si kecil',
     games: ['Kira hingga 10', 'Padankan nombor dengan kumpulan', 'Cari nombor yang hilang', 'Lihat mana lebih banyak', 'Tambah dua kumpulan', 'Tolak sebahagian', 'Teka apa yang seterusnya', 'Namakan bentuk'],
     parentsTitle: 'Untuk ibu bapa',
@@ -60,6 +60,104 @@ try { lang = localStorage.getItem(KEY); } catch { /* private mode */ }
 lang ||= (navigator.language || '').toLowerCase().split('-')[0];
 if (!TEXT[lang]) lang = 'en';
 let lit = 0;
+const SOUND_KEY = 'learning-game:sound';
+let soundOn = true;
+try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* private mode */ }
+
+/* ---------- Night sounds, made in the browser so there are no files to load ---------- */
+
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const NIGHT_SECONDS = 12;
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+let audio = null;
+
+// Two crickets, one on each side, over soft water. Ends where it starts, so it can repeat.
+function makeNight(context) {
+  const rate = 22050;
+  const length = rate * NIGHT_SECONDS;
+  const buffer = context.createBuffer(2, length, rate);
+  const crickets = [
+    { pitch: 4100, every: 1.5, pulses: 4, loud: 0.05, sides: [1, 0.3] },
+    { pitch: 3500, every: 2.4, pulses: 3, loud: 0.035, sides: [0.25, 1] },
+  ];
+  for (let side = 0; side < 2; side++) {
+    const data = buffer.getChannelData(side);
+    // Water: noise with the sharpness taken off, rising and falling slowly.
+    let slow = 0;
+    let slower = 0;
+    const overlap = rate;
+    const water = new Float32Array(length + overlap);
+    for (let i = 0; i < water.length; i++) {
+      slow += 0.18 * (Math.random() * 2 - 1 - slow);
+      slower += 0.02 * (slow - slower);
+      water[i] = slow - slower;
+    }
+    for (let i = 0; i < length; i++) {
+      // The end is blended into the beginning so there is no click.
+      const blend = Math.min(1, i / overlap);
+      const noise = water[i] * Math.sqrt(blend) + (i < overlap ? water[length + i] * Math.sqrt(1 - blend) : 0);
+      const swell = 0.7 + 0.3 * Math.sin((2 * Math.PI * 2 * i) / length + side);
+      data[i] = noise * swell * 0.12;
+    }
+    for (const { pitch, every, pulses, loud, sides } of crickets) {
+      for (let at = 0.4; at < NIGHT_SECONDS - 0.5; at += every) {
+        for (let p = 0; p < pulses; p++) {
+          const from = Math.floor((at + p * 0.045) * rate);
+          const long = Math.floor(0.03 * rate);
+          for (let i = 0; i < long; i++) {
+            data[from + i] += Math.sin((2 * Math.PI * pitch * i) / rate) * Math.sin((Math.PI * i) / long) ** 2 * loud * sides[side];
+          }
+        }
+      }
+    }
+  }
+  return buffer;
+}
+
+function stopSound() {
+  const old = audio;
+  audio = null;
+  old?.close().catch(() => { });
+}
+
+// Browsers only allow sound to start from a tap. Also replaces sound that a phone has paused.
+function startSound() {
+  if (!soundOn || !AudioContextClass) return;
+  if (audio && audio.state !== 'running' && performance.now() - audio.madeAt > 1000) stopSound();
+  if (audio) return;
+  audio = new AudioContextClass();
+  audio.madeAt = performance.now();
+  audio.resume().catch(() => { });
+  const night = audio.createBufferSource();
+  night.buffer = makeNight(audio);
+  night.loop = true;
+  const volume = audio.createGain();
+  volume.gain.setValueAtTime(0, audio.currentTime);
+  volume.gain.linearRampToValueAtTime(1, audio.currentTime + 3);
+  night.connect(volume).connect(audio.destination);
+  night.start();
+}
+
+// The same rising notes as the games.
+function chime(n) {
+  if (!audio) return;
+  for (const [multiple, loud, long] of [[1, 0.2, 0.9], [2, 0.05, 0.4]]) {
+    const at = audio.currentTime + 0.02;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = SCALE[n - 1] * multiple;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(loud, at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + long);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(at);
+    osc.stop(at + long + 0.02);
+  }
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); });
+window.addEventListener('pagehide', stopSound);
+
 
 function drawCount() {
   const t = TEXT[lang];
@@ -87,6 +185,9 @@ function draw() {
     row.append(el('dt', name), el('dd', words));
     return row;
   }));
+  $('sound').setAttribute('aria-label', t.sound);
+  $('sound').setAttribute('aria-pressed', soundOn);
+  $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
   drawCount();
 }
 
@@ -95,11 +196,13 @@ LIGHTS.forEach(([x, y], i) => {
   button.className = 'light';
   button.style.cssText = `left:${x}%;top:${y}%;--wait:${(i * 0.7) % 3}s`;
   button.addEventListener('click', () => {
+    startSound();
     if (lit === LIGHTS.length) {
       lit = 0;
       all('.light').forEach(b => delete b.dataset.n);
     } else if (!button.dataset.n) {
       button.dataset.n = ++lit;
+      chime(lit);
     }
     drawCount();
   });
@@ -111,6 +214,13 @@ all('[data-lang]').forEach(node => node.addEventListener('click', () => {
   try { localStorage.setItem(KEY, lang); } catch { /* private mode */ }
   draw();
 }));
+
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch { /* private mode */ }
+  if (soundOn) startSound(); else stopSound();
+  draw();
+});
 
 if (COFFEE_LINK) {
   $('coffee').href = COFFEE_LINK;
