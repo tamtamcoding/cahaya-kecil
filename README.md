@@ -1,11 +1,22 @@
 # Learning Game
 
-A math game for kids aged 4–5, in English and Bahasa Melayu. It has three games: counting, finding a number, and adding with pictures.
+A math game for kids aged 4–5, in English and Bahasa Melayu. It has six games:
+
+| Game | Skill |
+|---|---|
+| Count / Kira | Counting up to 10 pictures |
+| Find / Cari | Matching a number to a group |
+| More / Banding | Comparing two groups |
+| Add / Tambah | Adding two groups, up to 10 |
+| Patterns / Pola | Working out what comes next |
+| Shapes / Bentuk | Naming shapes, even when tilted or resized |
+
+After the first visit it also opens without internet. On a phone, use **Add to Home Screen** to open it like an app.
 
 ## How it teaches
 
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
-- **Mistakes are explained:** the game counts the pictures aloud, says the total, and lets the child answer again.
+- **Mistakes are explained:** the game counts aloud, plays the pattern as notes, or names the shape, then lets the child answer again.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
 - **Sound with a purpose:** short sounds only, no background music. The bell button turns all sound off.
 
@@ -24,11 +35,12 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone` (or `tablet`, `desktop`).
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`).
 
 ## Files
 
 - `learning-game/index.html`: page structure
 - `learning-game/style.css`: colours and layout
-- `learning-game/game.js`: questions, and all text in both languages (see `TEXT` at the top)
+- `learning-game/game.js`: the six games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
+- `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
 - `index.html`: sends visitors to the game
