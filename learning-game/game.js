@@ -5,14 +5,16 @@
 const TEXT = {
   en: {
     title: 'Count and Play',
-    count: 'Count', find: 'Find', order: 'Missing number', more: 'More', add: 'Add', pattern: 'Patterns', shapes: 'Shapes',
+    count: 'Count', find: 'Find', order: 'Order', more: 'More', add: 'Add', take: 'Take away', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
+    askTake: (n, gone) => `${n} take away ${gone}.\nHow many are left?`,
     askMore: 'Which has more?', askLess: 'Which has fewer?', askPattern: 'What comes next?',
     askOrder: 'Which number is missing?', askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
     yes: n => `Yes, ${n}!`, sum: (a, b) => `${a} and ${b} make ${a + b}!`,
+    left: (n, gone) => `${n} take away ${gone} leaves ${n - gone}!`,
     isMore: (a, b) => `${a} is more than ${b}`, isLess: (a, b) => `${a} is fewer than ${b}`,
     yesPattern: 'Yes, it fits!', yesShape: s => `Yes, ${TEXT.en.shape[s]}!`,
-    letsCount: "Let's count!", total: n => `That makes ${n}`,
+    letsCount: "Let's count!", total: n => `That makes ${n}`, remain: n => `${n} left`,
     look: 'Look and listen!', thatShape: s => `That's ${s === 'oval' ? 'an' : 'a'} ${TEXT.en.shape[s]}`,
     shape: {
       circle: 'circle', triangle: 'triangle', square: 'square', rectangle: 'rectangle', star: 'star',
@@ -27,20 +29,23 @@ const TEXT = {
       order: 'Count backwards from 10 together, then shout "Blast off!"',
       more: 'Share out some snacks. Who has more?',
       add: 'Hold up 2 fingers, then 1 more. How many now?',
+      take: 'At snack time, eat 1 and count how many are left.',
       pattern: 'Clap, stamp, clap, stamp. What comes next?',
       shapes: 'Look for circles and rectangles around the house.',
     },
   },
   ms: {
     title: 'Jom Kira',
-    count: 'Kira', find: 'Cari', order: 'Nombor hilang', more: 'Banding', add: 'Tambah', pattern: 'Pola', shapes: 'Bentuk',
+    count: 'Kira', find: 'Cari', order: 'Turutan', more: 'Banding', add: 'Tambah', take: 'Tolak', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
+    askTake: (n, gone) => `${n} tolak ${gone}.\nTinggal berapa?`,
     askMore: 'Mana lebih banyak?', askLess: 'Mana lebih sedikit?', askPattern: 'Apa seterusnya?',
     askOrder: 'Nombor mana yang hilang?', askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
     yes: n => `Ya, ${n}!`, sum: (a, b) => `${a} tambah ${b} jadi ${a + b}!`,
+    left: (n, gone) => `${n} tolak ${gone} tinggal ${n - gone}!`,
     isMore: (a, b) => `${a} lebih banyak daripada ${b}`, isLess: (a, b) => `${a} lebih sedikit daripada ${b}`,
     yesPattern: 'Ya, betul!', yesShape: s => `Ya, ${TEXT.ms.shape[s]}!`,
-    letsCount: 'Jom kira!', total: n => `Ada ${n}`,
+    letsCount: 'Jom kira!', total: n => `Ada ${n}`, remain: n => `Tinggal ${n}`,
     look: 'Tengok dan dengar!', thatShape: s => `Itu ${TEXT.ms.shape[s]}`,
     shape: {
       circle: 'bulatan', triangle: 'segi tiga', square: 'segi empat sama', rectangle: 'segi empat tepat', star: 'bintang',
@@ -55,6 +60,7 @@ const TEXT = {
       order: 'Kira undur dari 10 bersama-sama, kemudian jerit "Berlepas!"',
       more: 'Kongsi makanan ringan. Siapa dapat lebih banyak?',
       add: 'Tunjuk 2 jari, kemudian tambah 1 lagi. Ada berapa sekarang?',
+      take: 'Semasa minum petang, makan 1 dan kira berapa yang tinggal.',
       pattern: 'Tepuk, hentak kaki, tepuk, hentak kaki. Apa seterusnya?',
       shapes: 'Cari bulatan dan segi empat tepat di dalam rumah.',
     },
@@ -68,6 +74,7 @@ const ROUND = 10;
 const MAX = 10;
 const COUNT_DELAY = 1000; // long enough to finish saying each number
 const PATTERN_DELAY = 480;
+const LEAVE_DELAY = 600;
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -317,6 +324,20 @@ function makeSum(at) {
   return { key: parts.join('+'), parts, answer, choices: numberChoices(answer) };
 }
 
+// How many to start with, and how many leave. Something is always left to count.
+const TAKE_LEVELS = [
+  { start: [2, 5], gone: [1, 1] },
+  { start: [3, 5], gone: [1, 2] },
+  { start: [4, 7], gone: [1, 3] },
+  { start: [6, 10], gone: [2, 5] },
+];
+function makeTake(at) {
+  const { start: from, gone: leave } = TAKE_LEVELS[at];
+  const total = random(...from);
+  const gone = random(leave[0], Math.min(leave[1], total - 1));
+  return { key: `${total}-${gone}`, total, gone, answer: total - gone, choices: numberChoices(total - gone) };
+}
+
 // First the next number, then a gap in the middle, then a gap anywhere and counting backwards.
 const ORDER_LEVELS = [
   { max: 5, length: 4 },
@@ -485,16 +506,18 @@ const touchNumber = n => {
    prompt:  what to ask
    draw:    fills the picture area
    choice:  what goes inside an answer button
+   settle:  finishes any movement when the child answers early
    right:   what to say after the right answer
    explain: shows the child why an answer was wrong
    pause:   how long to celebrate before the next question */
 
+const totalWords = () => (game === 'take' ? 'remain' : 'total');
 const countPictures = () => {
   setFeedback('letsCount');
   say(feedbackText());
-  countAloud([[...$('picture').querySelectorAll('.item')]], ([n]) => {
+  countAloud([[...$('picture').querySelectorAll('.item:not(.leaving)')]], ([n]) => {
     counted = n;
-    setFeedback('total', n);
+    setFeedback(totalWords(), n);
     say(feedbackText());
   });
 };
@@ -558,6 +581,32 @@ const GAMES = {
     draw: (q, picture) => drawGroups(q, picture, 2),
     choice: (q, n) => String(n),
     right: q => ['sum', ...q.parts],
+    explain: countPictures,
+  },
+  take: {
+    layout: 'numbers', pause: 2800, make: makeTake,
+    prompt: (t, q) => t.askTake(q.total, q.gone),
+    // Everything is shown first, then some pictures leave one by one as the notes step down.
+    draw(q, picture) {
+      const panel = el('div', 'panel');
+      panel.append(items(q.picture, q.total, 5, 'button'));
+      picture.append(panel);
+      const list = [...panel.querySelectorAll('.item')];
+      list.slice(0, q.answer).forEach(item => item.addEventListener('click', () => touchCount(item)));
+      const leaving = list.slice(q.answer).reverse();
+      busy = true;
+      leaving.forEach((item, i) => {
+        item.classList.add('leaving');
+        later(() => {
+          item.classList.add('gone');
+          sounds.count(q.total - i);
+        }, 1500 + LEAVE_DELAY * i);
+      });
+      later(() => { busy = false; }, 1500 + LEAVE_DELAY * leaving.length);
+    },
+    settle: () => all('.leaving').forEach(item => item.classList.add('gone')),
+    choice: (q, n) => String(n),
+    right: q => ['left', q.total, q.gone],
     explain: countPictures,
   },
   pattern: {
@@ -722,7 +771,7 @@ function touchCount(item) {
   if (busy || item.dataset.n) return;
   mark(item, ++counted);
   if (counted < question.answer) return say(String(counted));
-  setFeedback('total', counted);
+  setFeedback(totalWords(), counted);
   say(`${counted}. ${feedbackText()}`);
 }
 
@@ -750,6 +799,7 @@ function countAloud(groups, done) {
 function answer(button, value) {
   const rules = GAMES[game];
   stopTimers();
+  rules.settle?.();
   if (value !== question.answer) {
     missed = true;
     button.classList.add('wrong');
