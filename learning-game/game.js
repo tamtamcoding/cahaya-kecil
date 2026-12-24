@@ -5,10 +5,10 @@
 const TEXT = {
   en: {
     title: 'Count and Play',
-    count: 'Count', find: 'Find', more: 'More', add: 'Add', pattern: 'Patterns', shapes: 'Shapes',
+    count: 'Count', find: 'Find', order: 'Missing number', more: 'More', add: 'Add', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
     askMore: 'Which has more?', askLess: 'Which has fewer?', askPattern: 'What comes next?',
-    askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
+    askOrder: 'Which number is missing?', askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
     yes: n => `Yes, ${n}!`, sum: (a, b) => `${a} and ${b} make ${a + b}!`,
     isMore: (a, b) => `${a} is more than ${b}`, isLess: (a, b) => `${a} is fewer than ${b}`,
     yesPattern: 'Yes, it fits!', yesShape: s => `Yes, ${TEXT.en.shape[s]}!`,
@@ -24,6 +24,7 @@ const TEXT = {
     tip: {
       count: 'Count the steps together as you climb the stairs.',
       find: 'Ask your child to bring you 4 spoons.',
+      order: 'Count backwards from 10 together, then shout "Blast off!"',
       more: 'Share out some snacks. Who has more?',
       add: 'Hold up 2 fingers, then 1 more. How many now?',
       pattern: 'Clap, stamp, clap, stamp. What comes next?',
@@ -32,10 +33,10 @@ const TEXT = {
   },
   ms: {
     title: 'Jom Kira',
-    count: 'Kira', find: 'Cari', more: 'Banding', add: 'Tambah', pattern: 'Pola', shapes: 'Bentuk',
+    count: 'Kira', find: 'Cari', order: 'Nombor hilang', more: 'Banding', add: 'Tambah', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
     askMore: 'Mana lebih banyak?', askLess: 'Mana lebih sedikit?', askPattern: 'Apa seterusnya?',
-    askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
+    askOrder: 'Nombor mana yang hilang?', askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
     yes: n => `Ya, ${n}!`, sum: (a, b) => `${a} tambah ${b} jadi ${a + b}!`,
     isMore: (a, b) => `${a} lebih banyak daripada ${b}`, isLess: (a, b) => `${a} lebih sedikit daripada ${b}`,
     yesPattern: 'Ya, betul!', yesShape: s => `Ya, ${TEXT.ms.shape[s]}!`,
@@ -51,6 +52,7 @@ const TEXT = {
     tip: {
       count: 'Kira anak tangga bersama-sama semasa naik tangga.',
       find: 'Minta anak ambilkan 4 batang sudu.',
+      order: 'Kira undur dari 10 bersama-sama, kemudian jerit "Berlepas!"',
       more: 'Kongsi makanan ringan. Siapa dapat lebih banyak?',
       add: 'Tunjuk 2 jari, kemudian tambah 1 lagi. Ada berapa sekarang?',
       pattern: 'Tepuk, hentak kaki, tepuk, hentak kaki. Apa seterusnya?',
@@ -315,6 +317,22 @@ function makeSum(at) {
   return { key: parts.join('+'), parts, answer, choices: numberChoices(answer) };
 }
 
+// First the next number, then a gap in the middle, then a gap anywhere and counting backwards.
+const ORDER_LEVELS = [
+  { max: 5, length: 4 },
+  { max: 10, length: 4 },
+  { max: 10, length: 5, inside: true },
+  { max: 10, length: 5, inside: true, first: true, backwards: true },
+];
+function makeOrder(at) {
+  const { max, length, inside, first, backwards } = ORDER_LEVELS[at];
+  const from = random(1, max - length + 1);
+  const cells = Array.from({ length }, (_, i) => from + i);
+  if (backwards && Math.random() < 0.4) cells.reverse();
+  const gap = inside ? random(first ? 0 : 1, length - 1) : length - 1;
+  return { key: `${cells}/${gap}`, cells, gap, from, answer: cells[gap], choices: numberChoices(cells[gap]) };
+}
+
 // Groups get closer in size, which makes them harder to tell apart by eye.
 const COMPARE_LEVELS = [
   { min: 1, max: 6, gap: [3, 5] },
@@ -415,6 +433,53 @@ function drawGroups(q, picture, perRow) {
   picture.querySelectorAll('.item').forEach(item => item.addEventListener('click', () => touchCount(item)));
 }
 
+// A row of things in order with one missing. touch is what happens when one is tapped.
+function drawRow(q, picture, look, touch) {
+  const row = el('div', 'panel row');
+  row.style.setProperty('--cells', q.cells.length);
+  q.cells.forEach((value, i) => {
+    const missing = i === q.gap;
+    const cell = el(missing ? 'span' : 'button', missing ? 'cell gap' : 'cell', missing ? '?' : look(value));
+    if (!missing) {
+      cell.addEventListener('click', () => {
+        if (busy) return;
+        hop(cell);
+        touch(value);
+      });
+    }
+    row.append(cell);
+  });
+  picture.append(row);
+}
+
+function fillGap(text) {
+  const gap = document.querySelector('.cell.gap');
+  gap.textContent = text;
+  gap.classList.add('filled');
+}
+
+// Goes along the row one by one, with a quiet beat where something is missing.
+function explainRow(q, delay, touch) {
+  setFeedback('look');
+  say(feedbackText());
+  busy = true;
+  const wait = 1500;
+  all('.cell').forEach((cell, i) => later(() => {
+    hop(cell);
+    if (i !== q.gap) touch(q.cells[i]);
+  }, wait + delay * i));
+  later(() => {
+    busy = false;
+    setFeedback(null);
+    say(promptText());
+  }, wait + delay * (q.cells.length + 0.5));
+}
+
+const touchNumber = n => {
+  sounds.count(n);
+  say(String(n));
+};
+
 /* ---------- The games ----------
    make:    a new question for a level
    prompt:  what to ask
@@ -458,6 +523,19 @@ const GAMES = {
       });
     },
   },
+  order: {
+    layout: 'numbers', pause: 1900, make: makeOrder,
+    prompt: t => t.askOrder,
+    draw(q, picture) {
+      drawRow(q, picture, String, touchNumber);
+      // Each number is one step taller than the one before it.
+      picture.querySelectorAll('.cell').forEach((cell, i) => cell.style.setProperty('--step', q.cells[i] - q.from));
+    },
+    choice: (q, n) => String(n),
+    right: q => ['yes', q.answer],
+    celebrate: q => fillGap(q.answer),
+    explain: q => explainRow(q, COUNT_DELAY, touchNumber),
+  },
   more: {
     layout: 'pair', pause: 2600, make: makeCompare,
     prompt: (t, q) => (q.less ? t.askLess : t.askMore),
@@ -485,46 +563,12 @@ const GAMES = {
   pattern: {
     layout: 'pictures', pause: 1900, make: makePattern,
     prompt: (t, q) => (q.inside ? t.askGap : t.askPattern),
-    draw(q, picture) {
-      const row = el('div', 'panel row');
-      row.style.setProperty('--cells', q.cells.length);
-      q.cells.forEach((kind, i) => {
-        const cell = el(i === q.gap ? 'span' : 'button', 'cell', i === q.gap ? '?' : q.kinds[kind]);
-        if (i === q.gap) {
-          cell.classList.add('gap');
-        } else {
-          cell.addEventListener('click', () => {
-            if (busy) return;
-            hop(cell);
-            sounds.pattern(kind);
-          });
-        }
-        row.append(cell);
-      });
-      picture.append(row);
-    },
+    draw: (q, picture) => drawRow(q, picture, kind => q.kinds[kind], sounds.pattern),
     choice: (q, kind) => q.kinds[kind],
     right: () => ['yesPattern'],
-    celebrate(q) {
-      const gap = document.querySelector('.cell.gap');
-      gap.textContent = q.kinds[q.answer];
-      gap.classList.add('filled');
-    },
-    // Plays the pattern as notes, with a quiet beat where the picture is missing.
-    explain(q) {
-      setFeedback('look');
-      say(feedbackText());
-      busy = true;
-      all('.cell').forEach((cell, i) => later(() => {
-        hop(cell);
-        if (i !== q.gap) sounds.pattern(q.cells[i]);
-      }, 1300 + PATTERN_DELAY * i));
-      later(() => {
-        busy = false;
-        setFeedback(null);
-        say(promptText());
-      }, 1300 + PATTERN_DELAY * (q.cells.length + 0.5));
-    },
+    celebrate: q => fillGap(q.kinds[q.answer]),
+    // Plays the pattern as notes, so it can be heard.
+    explain: q => explainRow(q, PATTERN_DELAY, sounds.pattern),
   },
   shapes: {
     layout: 'shapes', pause: 1700, make: makeShape,

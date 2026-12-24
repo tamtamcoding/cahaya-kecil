@@ -42,6 +42,13 @@ function checkQuestions() {
         const [min, max] = NUMBER_LEVELS[at];
         if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
       }
+      if (name === 'order') {
+        const shown = q.cells.map((x, k) => (k === q.gap ? q.answer : x));
+        const step = shown[1] - shown[0];
+        if (Math.abs(step) !== 1 || shown.some((x, k) => (k && x - shown[k - 1] !== step) || x < 1 || x > ORDER_LEVELS[at].max)) fail('order');
+        if (at < 3 && step !== 1) fail('backwards too early');
+        if (at < 2 && q.gap !== q.cells.length - 1) fail('gap too early');
+      }
       if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > MAX)) fail('range');
       if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
       if (name === 'shapes' && q.choices.some(c => c !== q.answer && sidesOk[q.answer]?.includes(c))) fail('unfair');
@@ -146,6 +153,21 @@ async function checkRecovery(page, lang) {
     assert(x <= 0, `${size} ${name} is ${x}px too wide`);
     if (y > 0) tooBig.add(`${name} by ${y}px`);
   };
+  // Pictures and words on the home cards must stay inside their card and not overlap.
+  const cardsAreTidy = async () => {
+    const problems = await page.evaluate(() => [...document.querySelectorAll('.game')].flatMap(card => {
+      const box = card.getBoundingClientRect();
+      const name = card.querySelector('.name');
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const words = range.getBoundingClientRect();
+      const parts = [...card.querySelectorAll('.art > *')].map(x => x.getBoundingClientRect());
+      const out = [...parts, words].some(r => r.left < box.left + 2 || r.right > box.right - 2 || r.top < box.top + 2 || r.bottom > box.bottom - 2);
+      const clash = parts.some(r => r.left < words.right && r.right > words.left && r.top < words.bottom - 4 && r.bottom > words.top + 4);
+      return out || clash ? [`${card.dataset.game}${out ? ' spills out' : ''}${clash ? ' overlaps its name' : ''}`] : [];
+    }));
+    assert.deepEqual(problems, [], `${size} home cards: ${problems}`);
+  };
   const tap = right => page.evaluate(() => question.choices.map(c => c === question.answer))
     .then(list => page.locator('.answer').nth(list.indexOf(right)).click());
 
@@ -154,10 +176,11 @@ async function checkRecovery(page, lang) {
   await page.waitForSelector('.game');
   assert.equal(await page.getAttribute('html', 'lang'), lang); // follows the device's language
   await fits('home');
+  await cardsAreTidy();
   await shot('home-new');
   await page.evaluate(checkQuestions);
 
-  const plan = { count: 0, find: 3, more: 2, add: 6, pattern: 2, shapes: 2 };
+  const plan = { count: 0, find: 3, order: 2, more: 2, add: 6, pattern: 2, shapes: 2 };
   for (const [game, misses] of Object.entries(plan)) {
     await page.click(`.game[data-game=${game}]`);
     assert.equal(await page.isVisible('#speak'), lang === 'en');
@@ -189,6 +212,12 @@ async function checkRecovery(page, lang) {
           if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, n + 1), Array.from({ length: n }, (_, k) => `${k + 1}`));
         }
         if (game === 'more') assert.equal(await page.locator('.item:not([data-n])').count(), 0);
+        if (game === 'order') {
+          const cells = await page.$$eval('.cell', l => l.map(c => c.textContent));
+          assert.equal(cells.filter(c => c === '?').length, 1);
+          assert(await page.evaluate(() => notes >= 2 + question.cells.length - 1));
+          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, -1), cells.filter(c => c !== '?'));
+        }
         if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
         if (game === 'shapes') assert(await page.isVisible('.model'));
         if (i === misses - 1) await shot(`${game}-explained`);
@@ -199,6 +228,12 @@ async function checkRecovery(page, lang) {
         await fits(`${game} touched`);
         await shot(`${game}-touched`);
       } else if (i === 9) {
+        if (game === 'order') {
+          await page.evaluate(() => { said.length = 0; });
+          const tile = page.locator('button.cell').first();
+          await tile.click();
+          if (lang === 'en') assert.deepEqual(await page.evaluate(() => said), [await tile.textContent()]);
+        }
         await shot(`${game}-last`);
       }
       if (i === 1) {
@@ -208,7 +243,8 @@ async function checkRecovery(page, lang) {
         assert.equal(await page.textContent('#prompt'), prompt);
       }
       await tap(true);
-      if (i === 5 && game === 'pattern') await shot('pattern-right');
+      if (game === 'order') assert.equal(await page.textContent('.cell.gap'), String(answer));
+      if (i === 5 && (game === 'pattern' || game === 'order')) await shot(`${game}-right`);
       await page.clock.runFor(2700);
     }
     assert.equal(await page.locator('#stars span:not(.off)').count(), 10 - misses >= 9 ? 3 : 10 - misses >= 6 ? 2 : 1);
@@ -287,11 +323,12 @@ async function checkRecovery(page, lang) {
   await page.reload();
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
   const best = await page.$$eval('.best', list => list.map(x => [...x.textContent].length));
-  assert.deepEqual(best, [3, 2, 2, 1, 2, 2]);
+  assert.deepEqual(best, [3, 2, 2, 2, 1, 2, 2]);
   await page.click('.game[data-game=pattern]');
   assert(await page.isVisible('.cell.gap'));
   await page.click('#home');
   await fits('home');
+  await cardsAreTidy();
   await shot('home');
 
   assert.deepEqual(errors, []);

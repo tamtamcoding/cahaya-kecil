@@ -1,11 +1,12 @@
 # Learning Game
 
-A math game for kids aged 4–5, in English and Bahasa Melayu. It has six games:
+A math game for kids aged 4–5, in English and Bahasa Melayu. It has seven games:
 
 | Game | Skill |
 |---|---|
 | Count / Kira | Counting up to 10 pictures |
 | Find / Cari | Matching a number to a group |
+| Missing number / Nombor hilang | Number order, forwards and backwards |
 | More / Banding | Comparing two groups |
 | Add / Tambah | Adding two groups, up to 10 |
 | Patterns / Pola | Working out what comes next |
@@ -41,6 +42,6 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 
 - `learning-game/index.html`: page structure
 - `learning-game/style.css`: colours and layout
-- `learning-game/game.js`: the six games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
+- `learning-game/game.js`: the seven games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
 - `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
 - `index.html`: sends visitors to the game
