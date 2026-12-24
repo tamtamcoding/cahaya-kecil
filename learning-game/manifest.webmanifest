@@ -3,7 +3,7 @@
   "short_name": "Jom Kira",
   "description": "Counting, adding, patterns and shapes for ages 4 to 5.",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#121a40",
   "theme_color": "#121a40",

@@ -209,3 +209,5 @@ if (COFFEE_LINK) {
   $('support').hidden = false;
 }
 draw();
+// Coming back from the games, some browsers let the crickets carry on without another tap.
+if (navigator.userActivation?.hasBeenActive) startSound();

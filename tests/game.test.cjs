@@ -250,6 +250,15 @@ async function checkHomePage(page, context, picture) {
   await fits('home');
   await cardsAreTidy();
   await shot('home-new');
+  // The house on the menu leads back to the Cahaya Kecil page, and doesn't sit on the title.
+  assert(await page.evaluate(() => {
+    const [a, b, c] = ['#sound', '.lang', '#mix'].map(x => document.querySelector(x).getBoundingClientRect());
+    return a.bottom <= c.top || (a.right < c.left && c.right < b.left);
+  }), 'the menu buttons cover the title');
+  await page.click('#home');
+  await page.waitForSelector('#play');
+  await page.click('#play');
+  await page.waitForSelector('.game');
   await page.click(`[data-lang=${lang}]`);
   await page.waitForFunction(() => audio?.state === 'running' && night?.gain.value > 0);
   await page.evaluate(() => { window.quiet = night; });
@@ -462,6 +471,7 @@ async function checkHomePage(page, context, picture) {
   await context.setOffline(true);
   await page.reload();
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
+  assert(!await page.isVisible('#home'), 'the home page is not saved for offline use');
   const best = await page.$$eval('.best', list => list.map(x => [...x.textContent].length));
   assert.deepEqual(best, [3, 2, 2, 2, 1, 2, 2, 2]);
   await page.click('.game[data-game=pattern]');

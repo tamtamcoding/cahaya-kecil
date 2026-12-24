@@ -20,7 +20,7 @@ const TEXT = {
       circle: 'circle', triangle: 'triangle', square: 'square', rectangle: 'rectangle', star: 'star',
       heart: 'heart', oval: 'oval', pentagon: 'pentagon', hexagon: 'hexagon',
     },
-    done: 'You did it!', again: 'Play again', home: 'Home', speak: 'Listen', sound: 'Sound', gap: 'Missing picture',
+    done: 'You did it!', again: 'Play again', home: 'Home', site: 'Cahaya Kecil home page', speak: 'Listen', sound: 'Sound', gap: 'Missing picture',
     progress: (n, of) => `Question ${n} of ${of}`, stars: n => `${n} of 3 stars`,
     tipLabel: 'For grown-ups',
     tip: {
@@ -51,7 +51,7 @@ const TEXT = {
       circle: 'bulatan', triangle: 'segi tiga', square: 'segi empat sama', rectangle: 'segi empat tepat', star: 'bintang',
       heart: 'hati', oval: 'bujur', pentagon: 'pentagon', hexagon: 'heksagon',
     },
-    done: 'Syabas!', again: 'Main lagi', home: 'Laman utama', speak: 'Dengar', sound: 'Bunyi', gap: 'Gambar yang hilang',
+    done: 'Syabas!', again: 'Main lagi', home: 'Laman utama', site: 'Laman utama Cahaya Kecil', speak: 'Dengar', sound: 'Bunyi', gap: 'Gambar yang hilang',
     progress: (n, of) => `Soalan ${n} daripada ${of}`, stars: n => `${n} daripada 3 bintang`,
     tipLabel: 'Untuk ibu bapa',
     tip: {
@@ -725,7 +725,9 @@ function drawText() {
   document.title = t.title;
   all('[data-text]').forEach(node => { node.textContent = t[node.dataset.text]; });
   all('[data-lang]').forEach(node => node.setAttribute('aria-pressed', node.dataset.lang === lang));
-  $('home').setAttribute('aria-label', t.home);
+  $('home').setAttribute('aria-label', screen === 'home' ? t.site : t.home);
+  // Only the games are saved on the device, so there is no home page to go to without internet.
+  $('home').hidden = screen === 'home' && !navigator.onLine;
   $('speak').setAttribute('aria-label', t.speak);
   $('speak').hidden = !mightSpeak();
   $('sound').setAttribute('aria-label', t.sound);
@@ -755,7 +757,6 @@ function drawText() {
 function show(name) {
   screen = name;
   for (const s of ['home', 'play', 'end']) $('screen-' + s).hidden = s !== name;
-  $('home').hidden = name === 'home';
   document.body.dataset.screen = name;
   tendNight();
   drawText();
@@ -909,7 +910,12 @@ all('[data-lang]').forEach(node => node.addEventListener('click', () => {
   hush();
   drawText();
 }));
-$('home').addEventListener('click', goHome);
+// From a game, back to the menu. From the menu, back to the Cahaya Kecil page.
+$('home').addEventListener('click', () => {
+  if (screen === 'home') location.href = '../'; else goHome();
+});
+window.addEventListener('online', drawText);
+window.addEventListener('offline', drawText);
 $('end-home').addEventListener('click', goHome);
 $('again').addEventListener('click', () => start(mode));
 $('mix').addEventListener('click', () => start('mix'));
