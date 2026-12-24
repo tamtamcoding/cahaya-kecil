@@ -1,7 +1,7 @@
 'use strict';
 // Always tries the internet first, so updates show up straight away. Uses the saved copy when offline.
 const CACHE = 'learning-game';
-const FILES = ['./', 'style.css', 'game.js', 'manifest.webmanifest', 'firefly.svg', 'firefly-180.png', 'firefly-192.png', 'firefly-512.png'];
+const FILES = ['./', 'style.css', 'night.js', 'game.js', 'manifest.webmanifest', 'firefly.svg', 'firefly-180.png', 'firefly-192.png', 'firefly-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE)

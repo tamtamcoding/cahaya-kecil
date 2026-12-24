@@ -169,6 +169,24 @@ document.addEventListener('visibilitychange', () => {
   hush();
 });
 
+// Crickets on the menu only, so nothing gets in the way of the questions.
+let night = null;
+function tendNight() {
+  const wanted = soundOn && audio && screen === 'home';
+  if (night && (!wanted || night.context !== audio)) {
+    if (night.context === audio) {
+      night.gain.cancelScheduledValues(audio.currentTime);
+      night.gain.setTargetAtTime(0, audio.currentTime, 0.15);
+      const old = night;
+      setTimeout(() => old.disconnect(), 1500);
+    }
+    night = null;
+  }
+  if (wanted && !night) night = startNight(audio, 0.6);
+}
+// Runs after the buttons have done their work, so tapping a game doesn't start the crickets first.
+document.addEventListener('click', tendNight);
+
 // Bright wooden-bar notes. Each note is [pitch in Hz, start in seconds].
 // Phone speakers can barely play low notes, so everything stays above 500 Hz.
 function play(notes, volume = 0.45) {
@@ -738,6 +756,8 @@ function show(name) {
   screen = name;
   for (const s of ['home', 'play', 'end']) $('screen-' + s).hidden = s !== name;
   $('home').hidden = name === 'home';
+  document.body.dataset.screen = name;
+  tendNight();
   drawText();
   window.scrollTo(0, 0);
 }
@@ -910,6 +930,12 @@ synth?.addEventListener?.('voiceschanged', drawText);
 
 all('[data-shape]').forEach(node => node.replaceWith(shapeSvg(node.dataset.shape, { colour: node.dataset.colour })));
 drawText();
+
+// Coming from the home page, some browsers let the crickets carry on without another tap.
+if (soundOn && AudioContextClass && navigator.userActivation?.hasBeenActive) {
+  wakeAudio().catch(() => { });
+  tendNight();
+}
 
 // Lets the game open without internet after the first visit.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

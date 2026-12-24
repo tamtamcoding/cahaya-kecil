@@ -3,7 +3,9 @@
 
 :root {
   --ink: #1f2a5a;
-  --sky: #d9efff;
+  --night: #121a40;
+  --leaf: #26376f;
+  --glow: #ffd95a;
   --white: #fff;
   --count: #ffc93c;
   --find: #ff9d8a;
@@ -22,11 +24,33 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--sky);
-  color: var(--ink);
+  background: var(--night);
+  color: var(--white);
   font-family: ui-rounded, "Arial Rounded MT Bold", "Varela Round", Nunito, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
+/* The same firefly night as the home page: dark bushes and water, and two sets of blinking lights. */
+body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before {
+  background:
+    radial-gradient(60% 9% at 50% 100%, #0c1230 98%, transparent),
+    radial-gradient(34% 20% at 4% 100%, #1b2758 99%, transparent),
+    radial-gradient(38% 15% at 34% 100%, #18224f 99%, transparent),
+    radial-gradient(36% 23% at 98% 100%, #1b2758 99%, transparent);
+}
+body::after {
+  --dot: var(--glow) 0 3px, rgb(255 217 90 / .28) 4px, transparent 13px;
+  background:
+    radial-gradient(circle at 5% 34%, var(--dot)), radial-gradient(circle at 95% 27%, var(--dot)),
+    radial-gradient(circle at 30% 5%, var(--dot)), radial-gradient(circle at 62% 9%, var(--dot)),
+    radial-gradient(circle at 3% 78%, var(--dot)), radial-gradient(circle at 97% 70%, var(--dot)),
+    radial-gradient(circle at 22% 96%, var(--dot)), radial-gradient(circle at 71% 97%, var(--dot));
+  animation: blink 4s infinite;
+}
+/* Still and faint while a child is thinking. */
+[data-screen="play"]::after { animation: none; opacity: .35; }
+@keyframes blink { 50% { opacity: .4; } }
+
 [data-game="count"] { --game: var(--count); }
 [data-game="find"] { --game: var(--find); }
 [data-game="order"] { --game: var(--order); }
@@ -44,7 +68,7 @@ button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+:focus-visible { outline: 4px solid var(--white); outline-offset: 3px; }
 h1:focus, h2:focus { outline: none; }
 h1, h2, p { margin: 0; text-align: center; text-wrap: balance; }
 
@@ -60,7 +84,7 @@ header {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--white);
+  background: var(--leaf);
   font-size: 28px;
   line-height: 1;
 }
@@ -69,7 +93,7 @@ header {
   display: flex;
   padding: 4px;
   border-radius: 30px;
-  background: var(--white);
+  background: var(--leaf);
 }
 .lang button {
   min-width: 52px;
@@ -78,7 +102,7 @@ header {
   background: none;
   font-weight: 700;
 }
-.lang button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.lang button[aria-pressed="true"] { background: var(--white); color: var(--ink); }
 
 main {
   flex: 1;
@@ -101,22 +125,22 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   max-width: 100%;
   padding: .28em .75em .28em .35em;
   border-radius: 2em;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--glow);
+  color: var(--ink);
   font-weight: 700;
   line-height: 1.1;
   text-align: left;
-  box-shadow: 0 8px 0 rgb(31 42 90 / .25);
+  box-shadow: 0 8px 0 rgb(0 0 0 / .3);
 }
 #mix:active { transform: translateY(4px); }
 #mix small { display: block; font-size: max(.32em, 13px); font-weight: 400; line-height: 1.3; }
-.play { flex: none; display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--count); }
+.play { flex: none; display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--ink); }
 .play::before {
   content: "";
   margin-left: .1em;
   border: solid transparent;
   border-width: .32em 0 .32em .52em;
-  border-left-color: var(--ink);
+  border-left-color: var(--glow);
 }
 .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 18px; }
 .game {
@@ -127,7 +151,8 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   padding: 14px 10px 12px;
   border-radius: 32px;
   background: var(--game);
-  box-shadow: 0 8px 0 rgb(31 42 90 / .18);
+  color: var(--ink);
+  box-shadow: 0 8px 0 rgb(0 0 0 / .3);
 }
 .art { display: flex; align-items: center; justify-content: center; height: 96px; font-size: 48px; line-height: 1; }
 .art b { font-size: 52px; }
@@ -155,9 +180,10 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 /* Playing */
 #screen-play { display: grid; gap: clamp(12px, 2.5vh, 22px); }
 #progress { display: flex; justify-content: center; gap: 8px; }
-#progress i { width: 16px; height: 16px; border-radius: 50%; background: var(--white); }
-#progress i.done { background: var(--ink); }
-#progress i.now { background: var(--game); box-shadow: 0 0 0 3px var(--ink); }
+/* A row of fireflies: each finished question lights one. */
+#progress i { width: 16px; height: 16px; border-radius: 50%; background: #3a4c8a; }
+#progress i.done { background: var(--glow); box-shadow: 0 0 9px 2px rgb(255 217 90 / .55); }
+#progress i.now { box-shadow: 0 0 0 3px var(--white); }
 .ask { display: flex; align-items: center; justify-content: center; gap: 14px; }
 #prompt { font-size: clamp(28px, 6vw, 42px); line-height: 1.15; white-space: pre-line; }
 #picture { display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -166,6 +192,7 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   padding: clamp(14px, 3vw, 28px);
   border-radius: 32px;
   background: var(--white);
+  color: var(--ink);
 }
 /* Rows of five help kids see how many there are. */
 .items { display: grid; grid-template-columns: repeat(var(--cols), 1.25em); justify-content: center; gap: .15em 0; line-height: 1.25; }
@@ -200,7 +227,8 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   padding: 10px;
   border-radius: 28px;
   background: var(--game);
-  box-shadow: 0 7px 0 rgb(31 42 90 / .18);
+  color: var(--ink);
+  box-shadow: 0 7px 0 rgb(0 0 0 / .3);
   font-size: 60px;
   font-weight: 700;
   line-height: 1;
@@ -246,7 +274,7 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 .shape { display: block; width: 100%; }
 .shape svg { display: block; width: 100%; overflow: visible; }
 .model { width: clamp(90px, 18vh, 130px); }
-.model g { fill: none; stroke: var(--ink); stroke-width: 5; stroke-dasharray: 9 7; stroke-linejoin: round; stroke-linecap: round; }
+.model g { fill: none; stroke: var(--white); stroke-width: 5; stroke-dasharray: 9 7; stroke-linejoin: round; stroke-linecap: round; }
 .shapes .answer { display: grid; place-items: center; padding: 14px; }
 .shapes .answer .shape { max-width: 130px; }
 
@@ -255,20 +283,20 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 #answers.numbers .answer.wrong { opacity: .35; }
 #answers:not(.numbers) .answer.wrong { background: #ffe1da; }
 #answers:is(.pictures, .shapes) .answer.wrong { opacity: .5; }
-.answer.right, #answers .answer.right { background: var(--ink); color: var(--white); animation: hop .5s; }
-#answers.shapes .answer.right { background: var(--game); }
+/* The right answer lights up like a firefly. */
+.answer.right, #answers .answer.right { background: #fff3b3; box-shadow: 0 0 34px 10px rgb(255 217 90 / .6); animation: hop .5s; }
 .answer:disabled { cursor: default; }
-#feedback { min-height: 1.3em; font-size: 28px; font-weight: 700; }
+#feedback { color: var(--glow); min-height: 1.3em; font-size: 28px; font-weight: 700; }
 
 /* End of round */
 #screen-end { text-align: center; }
 #stars { font-size: clamp(76px, 20vw, 150px); line-height: 1.2; }
-#stars .off { filter: grayscale(1); opacity: .25; }
+#stars .off { filter: grayscale(1); opacity: .35; }
 #stars span { display: inline-block; animation: hop .6s; }
 #end-title { font-size: clamp(36px, 8vw, 60px); margin: 8px 0 32px; }
 .end-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
-.big { min-height: 76px; padding: 12px 36px; border-radius: 38px; background: var(--game); font-size: 28px; font-weight: 700; }
-.big.plain { background: var(--white); }
+.big { min-height: 76px; padding: 12px 36px; border-radius: 38px; background: var(--game); color: var(--ink); font-size: 28px; font-weight: 700; }
+.big.plain { background: var(--leaf); color: var(--white); }
 .tip { max-width: 440px; margin: 28px auto 0; font-size: 18px; line-height: 1.4; }
 .tip strong { display: block; font-size: 15px; }
 

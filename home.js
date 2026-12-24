@@ -64,55 +64,11 @@ const SOUND_KEY = 'learning-game:sound';
 let soundOn = true;
 try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* private mode */ }
 
-/* ---------- Night sounds, made in the browser so there are no files to load ---------- */
+/* ---------- Sound. The night itself is in learning-game/night.js ---------- */
 
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-const NIGHT_SECONDS = 12;
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 let audio = null;
-
-// Two crickets, one on each side, over soft water. Ends where it starts, so it can repeat.
-function makeNight(context) {
-  const rate = 22050;
-  const length = rate * NIGHT_SECONDS;
-  const buffer = context.createBuffer(2, length, rate);
-  const crickets = [
-    { pitch: 4100, every: 1.5, pulses: 4, loud: 0.16, sides: [1, 0.3] },
-    { pitch: 3500, every: 2.4, pulses: 3, loud: 0.11, sides: [0.25, 1] },
-  ];
-  for (let side = 0; side < 2; side++) {
-    const data = buffer.getChannelData(side);
-    // Water: noise with the sharpness taken off, rising and falling slowly.
-    let slow = 0;
-    let slower = 0;
-    const overlap = rate;
-    const water = new Float32Array(length + overlap);
-    for (let i = 0; i < water.length; i++) {
-      slow += 0.35 * (Math.random() * 2 - 1 - slow);
-      slower += 0.08 * (slow - slower);
-      water[i] = slow - slower;
-    }
-    for (let i = 0; i < length; i++) {
-      // The end is blended into the beginning so there is no click.
-      const blend = Math.min(1, i / overlap);
-      const noise = water[i] * Math.sqrt(blend) + (i < overlap ? water[length + i] * Math.sqrt(1 - blend) : 0);
-      const swell = 0.7 + 0.3 * Math.sin((2 * Math.PI * 2 * i) / length + side);
-      data[i] = noise * swell * 0.12;
-    }
-    for (const { pitch, every, pulses, loud, sides } of crickets) {
-      for (let at = 0.4; at < NIGHT_SECONDS - 0.5; at += every) {
-        for (let p = 0; p < pulses; p++) {
-          const from = Math.floor((at + p * 0.045) * rate);
-          const long = Math.floor(0.03 * rate);
-          for (let i = 0; i < long; i++) {
-            data[from + i] += Math.sin((2 * Math.PI * pitch * i) / rate) * Math.sin((Math.PI * i) / long) ** 2 * loud * sides[side];
-          }
-        }
-      }
-    }
-  }
-  return buffer;
-}
 
 function stopSound() {
   const old = audio;
@@ -149,14 +105,7 @@ function startSound() {
   fresh.onstatechange = () => { if (fresh === audio && fresh.state !== 'running') fresh.resume().catch(() => { }); };
   fresh.resume().catch(() => { });
   drawSound();
-  const night = audio.createBufferSource();
-  night.buffer = makeNight(audio);
-  night.loop = true;
-  const volume = audio.createGain();
-  volume.gain.setValueAtTime(0, audio.currentTime);
-  volume.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
-  night.connect(volume).connect(audio.destination);
-  night.start();
+  startNight(audio, 1);
 }
 
 // The same rising notes as the games, and as loud.
@@ -242,6 +191,18 @@ $('sound').addEventListener('click', () => {
   stopSound();
   startSound();
 });
+
+// A frog says hello and every firefly lights up on the way into the games.
+$('play').addEventListener('click', event => {
+  if (!soundOn || !AudioContextClass || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  setTimeout(() => { location.href = $('play').href; }, 650);
+  $('lights').classList.add('glow');
+  startSound();
+  croak(audio);
+});
+// Coming back with the back button.
+window.addEventListener('pageshow', () => $('lights').classList.remove('glow'));
 
 if (COFFEE_LINK) {
   $('coffee').href = COFFEE_LINK;
