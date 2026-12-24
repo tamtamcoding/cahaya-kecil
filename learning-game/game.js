@@ -4,14 +4,14 @@ const TEXT = {
   en: {
     title: 'Count and Play', count: 'Count', find: 'Find', add: 'Add',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
-    right: 'Well done!', wrong: 'Try again!',
+    right: n => `Yes, ${n}!`, wrong: "Let's count!", total: n => `That makes ${n}`, sound: 'Sound',
     done: 'You did it!', again: 'Play again', home: 'Home', speak: 'Listen',
     progress: (n, of) => `Question ${n} of ${of}`, stars: n => `${n} of 3 stars`,
   },
   ms: {
     title: 'Jom Kira', count: 'Kira', find: 'Cari', add: 'Tambah',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
-    right: 'Bagus!', wrong: 'Cuba lagi!',
+    right: n => `Ya, ${n}!`, wrong: 'Jom kira!', total: n => `Ada ${n}`, sound: 'Bunyi',
     done: 'Syabas!', again: 'Main lagi', home: 'Laman utama', speak: 'Dengar',
     progress: (n, of) => `Soalan ${n} daripada ${of}`, stars: n => `${n} daripada 3 bintang`,
   },
@@ -19,7 +19,10 @@ const TEXT = {
 const PICTURES = ['🍎', '🍌', '🍍', '🍓', '🐥', '🐱', '🐟', '🐢', '🦋', '🚗', '🎈', '🌼'];
 const ROUND = 10;
 const MAX = 10;
-const NEXT_DELAY = 1400;
+const NEXT_DELAY = 1700;
+const COUNT_DELAY = 850;
+// Smallest and biggest answer at each level.
+const LEVELS = [[1, 3], [2, 5], [3, 7], [5, 10]];
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -50,23 +53,34 @@ function makeChoices(answer) {
   return shuffle([answer, ...shuffle(near).slice(0, 2)]);
 }
 
-// Every round starts with small numbers and ends with bigger ones.
-function makeRound(game) {
-  const pictures = shuffle(PICTURES);
-  let sums;
-  if (game === 'add') {
-    const pairs = [];
-    for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) pairs.push([a, b]);
-    const easy = shuffle(pairs.filter(([a, b]) => a + b <= 5)).slice(0, 5);
-    const harder = shuffle(pairs.filter(([a, b]) => a + b > 5)).slice(0, 5);
-    sums = [...easy, ...harder];
-  } else {
-    sums = [...shuffle([1, 2, 3, 4, 5]), ...shuffle([6, 7, 8, 9, 10])].map(n => [n]);
+// Every way to ask a question at this level. A sum has two parts, the other games have one.
+function possibleParts(name, level) {
+  const [min, max] = LEVELS[level];
+  const out = [];
+  if (name !== 'add') {
+    for (let n = min; n <= max; n++) out.push([n]);
+    return out;
   }
-  return sums.map((parts, i) => {
-    const answer = parts.reduce((a, b) => a + b);
-    return { parts, answer, choices: makeChoices(answer), picture: pictures[i] };
-  });
+  for (let a = 1; a <= 5; a++) {
+    for (let b = 1; b <= 5; b++) if (a + b >= min && a + b <= max) out.push([a, b]);
+  }
+  return out;
+}
+
+function makeQuestion(name, level, picture, lastAnswer) {
+  const sum = parts => parts.reduce((a, b) => a + b);
+  const options = possibleParts(name, level);
+  const fresh = options.filter(parts => sum(parts) !== lastAnswer);
+  const parts = shuffle(fresh)[0];
+  const answer = sum(parts);
+  return { parts, answer, choices: makeChoices(answer), picture };
+}
+
+// Three right in a row makes it harder. Two misses in a row makes it easier.
+function nextLevel(level, streak) {
+  if (streak >= 3) return Math.min(LEVELS.length - 1, level + 1);
+  if (streak <= -2) return Math.max(0, level - 1);
+  return level;
 }
 
 const starsFor = firstTry => (firstTry >= 9 ? 3 : firstTry >= 6 ? 2 : 1);
@@ -76,13 +90,63 @@ const starsFor = firstTry => (firstTry >= 9 ? 3 : firstTry >= 6 ? 2 : 1);
 let lang = store.get('lang') === 'ms' ? 'ms' : 'en';
 let screen = 'home';
 let game = null;
-let questions = [];
+let question = null;
+let pictures = [];
+let level = 0;
+let streak = 0; // above 0: right in a row, below 0: missed in a row
+let counted = 0;
+let counting = false;
 let index = 0;
 let firstTry = 0;
 let missed = false;
-let feedback = '';
+let feedback = null; // which text to show, and its number
+let soundOn = store.get('sound') !== 'off';
 let earned = 0;
-let nextTimer = 0;
+let timers = [];
+
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function stopTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  counting = false;
+}
+
+/* ---------- Sounds, made in the browser so there are no files to load ---------- */
+
+let audio = null;
+
+// Soft wooden-bar notes. Each note is [pitch in Hz, start in seconds].
+function play(notes, volume = 0.22) {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!soundOn || !Audio) return;
+  audio ??= new Audio();
+  // Phones keep sound locked until a tap, and pause it when the page is hidden.
+  if (audio.state !== 'running') audio.resume();
+  for (const [pitch, start] of notes) {
+    for (const [multiple, loudness, length] of [[1, 1, 0.45], [4, 0.18, 0.12]]) {
+      const at = audio.currentTime + start;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.frequency.value = pitch * multiple;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(volume * loudness, at + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(at);
+      osc.stop(at + length + 0.02);
+    }
+  }
+}
+
+// One step up the scale for each number, so bigger numbers sound higher.
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+const sounds = {
+  count: n => play([[SCALE[n - 1], 0]]),
+  start: () => play([[392, 0], [523, 0.1]]),
+  right: () => play([[523, 0], [659, 0.1], [784, 0.2]]),
+  wrong: () => play([[330, 0], [294, 0.14]], 0.14),
+  stars: n => play([[523, 0], [659, 0.3], [784, 0.6]].slice(0, n).concat([[1047, n * 0.3]])),
+};
 
 /* ---------- Voice ---------- */
 
@@ -91,7 +155,7 @@ const findVoice = () => synth?.getVoices().find(v => v.lang.toLowerCase().split(
 
 function say(text) {
   const voice = findVoice();
-  if (!voice) return;
+  if (!soundOn || !voice) return;
   synth.cancel();
   const speech = new SpeechSynthesisUtterance(text);
   speech.voice = voice;
@@ -101,7 +165,7 @@ function say(text) {
 }
 function promptText() {
   const t = TEXT[lang];
-  if (game === 'find') return t.askFind(questions[index].answer);
+  if (game === 'find') return t.askFind(question.answer);
   return game === 'add' ? t.askAdd : t.askCount;
 }
 
@@ -114,11 +178,17 @@ function el(tag, className, text) {
   return node;
 }
 
-function items(picture, n, perRow = 5) {
+function items(picture, n, perRow = 5, tag = 'span') {
   const box = el('span', 'items');
   box.style.setProperty('--cols', Math.min(n, perRow));
-  for (let i = 0; i < n; i++) box.append(el('span', '', picture));
+  for (let i = 0; i < n; i++) box.append(el(tag, 'item', picture));
   return box;
+}
+
+function feedbackText() {
+  if (!feedback) return '';
+  const text = TEXT[lang][feedback.key];
+  return typeof text === 'function' ? text(feedback.n) : text;
 }
 
 // Everything that depends on the language. Safe to call at any time.
@@ -130,7 +200,10 @@ function drawText() {
   all('[data-lang]').forEach(node => node.setAttribute('aria-pressed', node.dataset.lang === lang));
   $('home').setAttribute('aria-label', t.home);
   $('speak').setAttribute('aria-label', t.speak);
-  $('speak').hidden = !findVoice();
+  $('sound').setAttribute('aria-label', t.sound);
+  $('sound').setAttribute('aria-pressed', soundOn);
+  $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
+  $('speak').hidden = !soundOn || !findVoice();
   all('.game').forEach(node => {
     const n = bestStars(node.dataset.game);
     const best = node.querySelector('.best');
@@ -140,7 +213,7 @@ function drawText() {
   if (screen === 'play') {
     $('prompt').textContent = promptText();
     $('progress').setAttribute('aria-label', t.progress(index + 1, ROUND));
-    $('feedback').textContent = feedback ? t[feedback] : '';
+    $('feedback').textContent = feedbackText();
   }
   if (screen === 'end') $('stars').setAttribute('aria-label', t.stars(earned));
 }
@@ -154,11 +227,12 @@ function show(name) {
 }
 
 function drawQuestion() {
-  const q = questions[index];
+  const q = question = makeQuestion(game, level, pictures[index], question?.answer);
   missed = false;
-  feedback = '';
+  counted = 0;
+  feedback = null;
 
-  $('progress').replaceChildren(...questions.map((_, i) => el('i', i < index ? 'done' : i === index ? 'now' : '')));
+  $('progress').replaceChildren(...Array.from({ length: ROUND }, (_, i) => el('i', i < index ? 'done' : i === index ? 'now' : '')));
 
   const picture = $('picture');
   picture.className = game === 'add' ? 'sum' : '';
@@ -169,10 +243,12 @@ function drawQuestion() {
     q.parts.forEach((n, i) => {
       if (i) picture.append(el('span', 'plus', '+'));
       const panel = el('div', 'panel');
-      panel.append(items(q.picture, n, game === 'add' ? 2 : 5));
+      panel.append(items(q.picture, n, game === 'add' ? 2 : 5, 'button'));
       picture.append(panel);
     });
   }
+
+  all('#picture .item').forEach(item => item.addEventListener('click', () => touchCount(item)));
 
   $('answers').className = game === 'find' ? 'groups' : '';
   $('answers').replaceChildren(...q.choices.map(n => {
@@ -192,44 +268,93 @@ function drawQuestion() {
 function start(name) {
   game = name;
   document.body.dataset.game = name;
-  questions = makeRound(name);
+  pictures = shuffle(PICTURES);
+  question = null;
+  level = Math.min(LEVELS.length - 1, Math.max(0, Number(store.get('level:' + name)) || 0));
+  streak = 0;
   index = 0;
   firstTry = 0;
+  sounds.start();
   drawQuestion();
 }
 
+function setFeedback(key, n) {
+  feedback = { key, n };
+  drawText();
+}
+
+function mark(item, n) {
+  item.dataset.n = n;
+  sounds.count(n);
+}
+
+// The child touches each picture to count it.
+function touchCount(item) {
+  if (counting || item.dataset.n || feedback?.key === 'right') return;
+  mark(item, ++counted);
+  if (counted < question.answer) return say(String(counted));
+  setFeedback('total', counted);
+  say(`${counted}. ${feedbackText()}`);
+}
+
+// After a wrong answer, the game counts the pictures one by one, then says the total.
+function countAloud(list) {
+  counting = true;
+  list.forEach(item => delete item.dataset.n);
+  list.forEach((item, i) => later(() => {
+    mark(item, i + 1);
+    say(String(i + 1));
+  }, COUNT_DELAY * (i + 1.4)));
+  later(() => {
+    counting = false;
+    counted = list.length;
+    setFeedback('total', list.length);
+    say(game === 'find' ? `${feedbackText()}. ${promptText()}` : feedbackText());
+  }, COUNT_DELAY * (list.length + 1.6));
+}
+
 function answer(button, n) {
-  if (n !== questions[index].answer) {
+  stopTimers();
+  if (n !== question.answer) {
     missed = true;
-    feedback = 'wrong';
     button.classList.add('wrong');
     button.disabled = true;
-    drawText();
-    say(TEXT[lang].wrong);
+    setFeedback('wrong');
+    sounds.wrong();
+    say(feedbackText());
+    countAloud([...(game === 'find' ? button : $('picture')).querySelectorAll('.item')]);
     return;
   }
   if (!missed) firstTry++;
-  feedback = 'right';
+  streak = missed ? Math.min(streak, 0) - 1 : Math.max(streak, 0) + 1;
+  const adjusted = nextLevel(level, streak);
+  if (adjusted !== level) {
+    level = adjusted;
+    streak = 0;
+    store.set('level:' + game, level);
+  }
   button.classList.add('right');
   all('.answer').forEach(b => { b.disabled = true; });
-  drawText();
-  say(`${n}! ${TEXT[lang].right}`);
-  nextTimer = setTimeout(next, NEXT_DELAY);
+  setFeedback('right', n);
+  sounds.right();
+  say(feedbackText());
+  later(next, NEXT_DELAY);
 }
 
 function next() {
   index++;
-  if (index < questions.length) return drawQuestion();
+  if (index < ROUND) return drawQuestion();
   earned = starsFor(firstTry);
   if (earned > bestStars(game)) store.set('stars:' + game, earned);
   $('stars').replaceChildren(...[1, 2, 3].map(i => el('span', i <= earned ? '' : 'off', '⭐')));
   show('end');
   $('end-title').focus({ preventScroll: true });
-  say(TEXT[lang].done);
+  sounds.stars(earned);
+  later(() => say(TEXT[lang].done), 1200);
 }
 
 function goHome() {
-  clearTimeout(nextTimer);
+  stopTimers();
   synth?.cancel();
   show('home');
   document.querySelector('h1').focus({ preventScroll: true });
@@ -246,9 +371,19 @@ all('[data-lang]').forEach(node => node.addEventListener('click', () => {
 }));
 $('home').addEventListener('click', goHome);
 $('end-home').addEventListener('click', goHome);
-$('again').addEventListener('click', () => start(game));
+$('again').addEventListener('click', () => {
+  stopTimers();
+  start(game);
+});
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  store.set('sound', soundOn ? 'on' : 'off');
+  synth?.cancel();
+  drawText();
+  sounds.start();
+});
 $('speak').addEventListener('click', () => say(promptText()));
 // Some browsers load their voices a moment after the page.
-synth?.addEventListener?.('voiceschanged', () => { $('speak').hidden = !findVoice(); });
+synth?.addEventListener?.('voiceschanged', drawText);
 
 drawText();
