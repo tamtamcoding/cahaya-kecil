@@ -77,8 +77,8 @@ function makeNight(context) {
   const length = rate * NIGHT_SECONDS;
   const buffer = context.createBuffer(2, length, rate);
   const crickets = [
-    { pitch: 4100, every: 1.5, pulses: 4, loud: 0.05, sides: [1, 0.3] },
-    { pitch: 3500, every: 2.4, pulses: 3, loud: 0.035, sides: [0.25, 1] },
+    { pitch: 4100, every: 1.5, pulses: 4, loud: 0.16, sides: [1, 0.3] },
+    { pitch: 3500, every: 2.4, pulses: 3, loud: 0.11, sides: [0.25, 1] },
   ];
   for (let side = 0; side < 2; side++) {
     const data = buffer.getChannelData(side);
@@ -88,8 +88,8 @@ function makeNight(context) {
     const overlap = rate;
     const water = new Float32Array(length + overlap);
     for (let i = 0; i < water.length; i++) {
-      slow += 0.18 * (Math.random() * 2 - 1 - slow);
-      slower += 0.02 * (slow - slower);
+      slow += 0.35 * (Math.random() * 2 - 1 - slow);
+      slower += 0.08 * (slow - slower);
       water[i] = slow - slower;
     }
     for (let i = 0; i < length; i++) {
@@ -118,30 +118,51 @@ function stopSound() {
   const old = audio;
   audio = null;
   old?.close().catch(() => { });
+  drawSound();
+}
+
+// The bell rings only while there is something to hear.
+function drawSound() {
+  $('sound').setAttribute('aria-pressed', Boolean(audio));
+  $('sound').firstElementChild.textContent = audio ? '🔔' : '🔕';
+}
+
+// True when a phone has paused the sound, or says it is playing while its clock stands still.
+function soundIsStuck() {
+  const now = performance.now();
+  if (now - audio.madeAt < 1000) return false; // still starting up
+  if (audio.state !== 'running') return true;
+  const last = audio.lastClock;
+  audio.lastClock = { at: now, time: audio.currentTime };
+  return Boolean(last && now - last.at > 500 && last.time === audio.currentTime);
 }
 
 // Browsers only allow sound to start from a tap. Also replaces sound that a phone has paused.
 function startSound() {
   if (!soundOn || !AudioContextClass) return;
-  if (audio && audio.state !== 'running' && performance.now() - audio.madeAt > 1000) stopSound();
+  if (audio && soundIsStuck()) stopSound();
   if (audio) return;
-  audio = new AudioContextClass();
-  audio.madeAt = performance.now();
-  audio.resume().catch(() => { });
+  // Tells iPhones this is something to listen to, so silent mode doesn't mute it.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
+  const fresh = audio = new AudioContextClass();
+  fresh.madeAt = performance.now();
+  fresh.onstatechange = () => { if (fresh === audio && fresh.state !== 'running') fresh.resume().catch(() => { }); };
+  fresh.resume().catch(() => { });
+  drawSound();
   const night = audio.createBufferSource();
   night.buffer = makeNight(audio);
   night.loop = true;
   const volume = audio.createGain();
   volume.gain.setValueAtTime(0, audio.currentTime);
-  volume.gain.linearRampToValueAtTime(1, audio.currentTime + 3);
+  volume.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
   night.connect(volume).connect(audio.destination);
   night.start();
 }
 
-// The same rising notes as the games.
+// The same rising notes as the games, and as loud.
 function chime(n) {
   if (!audio) return;
-  for (const [multiple, loud, long] of [[1, 0.2, 0.9], [2, 0.05, 0.4]]) {
+  for (const [multiple, loud, long] of [[1, 0.4, 0.8], [2, 0.12, 0.4], [4, 0.08, 0.12]]) {
     const at = audio.currentTime + 0.02;
     const osc = audio.createOscillator();
     const gain = audio.createGain();
@@ -157,6 +178,8 @@ function chime(n) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); });
 window.addEventListener('pagehide', stopSound);
+// Any tap on the page starts it, except the bell, which decides for itself, and links, which leave.
+document.addEventListener('click', event => { if (!event.target.closest('#sound, a')) startSound(); }, true);
 
 
 function drawCount() {
@@ -186,8 +209,7 @@ function draw() {
     return row;
   }));
   $('sound').setAttribute('aria-label', t.sound);
-  $('sound').setAttribute('aria-pressed', soundOn);
-  $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
+  drawSound();
   drawCount();
 }
 
@@ -196,7 +218,6 @@ LIGHTS.forEach(([x, y], i) => {
   button.className = 'light';
   button.style.cssText = `left:${x}%;top:${y}%;--wait:${(i * 0.7) % 3}s`;
   button.addEventListener('click', () => {
-    startSound();
     if (lit === LIGHTS.length) {
       lit = 0;
       all('.light').forEach(b => delete b.dataset.n);
@@ -216,10 +237,10 @@ all('[data-lang]').forEach(node => node.addEventListener('click', () => {
 }));
 
 $('sound').addEventListener('click', () => {
-  soundOn = !soundOn;
+  soundOn = !audio || soundIsStuck();
   try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch { /* private mode */ }
-  if (soundOn) startSound(); else stopSound();
-  draw();
+  stopSound();
+  startSound();
 });
 
 if (COFFEE_LINK) {
