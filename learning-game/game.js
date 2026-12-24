@@ -4,7 +4,7 @@
 
 const TEXT = {
   en: {
-    title: 'Count and Play',
+    title: 'Count and Play', mix: 'A mix of all the games',
     count: 'Count', find: 'Find', order: 'Order', more: 'More', add: 'Add', take: 'Take away', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
     askTake: (n, gone) => `${n} take away ${gone}.\nHow many are left?`,
@@ -35,7 +35,7 @@ const TEXT = {
     },
   },
   ms: {
-    title: 'Jom Kira',
+    title: 'Jom Kira', mix: 'Campuran semua permainan',
     count: 'Kira', find: 'Cari', order: 'Turutan', more: 'Banding', add: 'Tambah', take: 'Tolak', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
     askTake: (n, gone) => `${n} tolak ${gone}.\nTinggal berapa?`,
@@ -93,6 +93,8 @@ let lang = store.get('lang') || (navigator.language || '').toLowerCase().split('
 if (!TEXT[lang]) lang = 'en';
 let soundOn = store.get('sound') !== 'off';
 let screen = 'home';
+let mode = null; // the button that was tapped: one game, or 'mix'
+let plan = []; // which game each question in the round comes from
 let game = null;
 let question = null;
 let pictures = [];
@@ -105,6 +107,8 @@ let counted = 0;
 let busy = false; // the game is showing something, so pictures don't react to taps
 let feedback = null; // which text to show, and its values
 let earned = 0;
+let tipGame = null;
+let lastKeys = {};
 let timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -653,6 +657,33 @@ function nextLevel(at, run) {
   if (run <= -2) return Math.max(0, at - 1);
   return at;
 }
+
+// How the child is doing in each game. Kept between rounds, so mixed rounds also move the level.
+const progress = {};
+function progressIn(name) {
+  progress[name] ??= {
+    level: savedNumber('level:' + name, LEVELS - 1),
+    streak: Math.min(2, Math.max(-1, Number(store.get('streak:' + name)) || 0)),
+  };
+  return progress[name];
+}
+function saveProgress() {
+  progress[game] = { level, streak };
+  store.set('level:' + game, level);
+  store.set('streak:' + game, streak);
+}
+
+// Every game once, starting with one the child is good at. The two they find hardest come early,
+// then again at the end.
+function makeMix() {
+  const names = shuffle(Object.keys(GAMES)).sort((a, b) => progressIn(a).level - progressIn(b).level);
+  const hardest = names.slice(0, 2);
+  const best = names.at(-1);
+  const early = shuffle([...hardest, names[2]]);
+  const later = shuffle(names.slice(3, -1));
+  return [best, ...early, ...later, ...shuffle(hardest)];
+}
+
 const starsFor = right => (right >= 9 ? 3 : right >= 6 ? 2 : 1);
 
 /* ---------- Drawing the screen ---------- */
@@ -699,7 +730,7 @@ function drawText() {
   }
   if (screen === 'end') {
     $('stars').setAttribute('aria-label', t.stars(earned));
-    $('tip').textContent = t.tip[game];
+    $('tip').textContent = t.tip[tipGame];
   }
 }
 
@@ -712,8 +743,12 @@ function show(name) {
 }
 
 function drawQuestion() {
+  game = plan[index];
+  document.body.dataset.game = game;
+  ({ level, streak } = progressIn(game));
   const rules = GAMES[game];
-  const q = question = makeQuestion(game, level, pictures[index], question?.key);
+  const q = question = makeQuestion(game, level, pictures[index], lastKeys[game]);
+  lastKeys[game] = q.key;
   missed = false;
   counted = 0;
   busy = false;
@@ -749,12 +784,10 @@ function hop(node) {
 
 function start(name) {
   stopTimers();
-  game = name;
-  document.body.dataset.game = name;
+  mode = name;
+  plan = name === 'mix' ? makeMix() : Array(ROUND).fill(name);
+  tipGame = null;
   pictures = shuffle(PICTURES);
-  question = null;
-  level = savedNumber('level:' + name, LEVELS - 1);
-  streak = 0;
   index = 0;
   firstTry = 0;
   sounds.start();
@@ -802,6 +835,7 @@ function answer(button, value) {
   rules.settle?.();
   if (value !== question.answer) {
     missed = true;
+    tipGame ??= game; // the tip at the end is about something that was tricky
     button.classList.add('wrong');
     button.disabled = true;
     sounds.wrong();
@@ -815,8 +849,8 @@ function answer(button, value) {
   if (adjusted !== level) {
     level = adjusted;
     streak = 0;
-    store.set('level:' + game, level);
   }
+  saveProgress();
   button.classList.add('right');
   all('.answer').forEach(b => { b.disabled = true; });
   rules.celebrate?.(question);
@@ -830,7 +864,8 @@ function next() {
   index++;
   if (index < ROUND) return drawQuestion();
   earned = starsFor(firstTry);
-  if (earned > savedNumber('stars:' + game, 3)) store.set('stars:' + game, earned);
+  if (earned > savedNumber('stars:' + mode, 3)) store.set('stars:' + mode, earned);
+  tipGame ??= pick(plan);
   $('stars').replaceChildren(...[1, 2, 3].map(i => el('span', i <= earned ? '' : 'off', '⭐')));
   show('end');
   $('end-title').focus({ preventScroll: true });
@@ -856,7 +891,8 @@ all('[data-lang]').forEach(node => node.addEventListener('click', () => {
 }));
 $('home').addEventListener('click', goHome);
 $('end-home').addEventListener('click', goHome);
-$('again').addEventListener('click', () => start(game));
+$('again').addEventListener('click', () => start(mode));
+$('mix').addEventListener('click', () => start('mix'));
 $('speak').addEventListener('click', () => say(promptText()));
 $('sound').addEventListener('click', () => {
   soundOn = !soundOn;
