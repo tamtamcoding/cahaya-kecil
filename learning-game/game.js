@@ -107,18 +107,31 @@ function stopTimers() {
 
 /* ---------- Sounds, made in the browser so there are no files to load ---------- */
 
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio = null;
 
-// Soft wooden-bar notes. Each note is [pitch in Hz, start in seconds].
-function play(notes, volume = 0.22) {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!soundOn || !Audio) return;
-  audio ??= new Audio();
-  // Phones keep sound locked until a tap, and pause it when the page is hidden.
-  if (audio.state !== 'running') audio.resume();
+function wakeAudio() {
+  // Tells iPhones this is a game to listen to, so silent mode doesn't mute it.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
+  audio ??= new AudioContextClass();
+  return audio.state === 'running' ? Promise.resolve() : audio.resume();
+}
+
+// Bright wooden-bar notes. Each note is [pitch in Hz, start in seconds].
+// Phone speakers can barely play low notes, so everything stays above 500 Hz.
+function play(notes, volume = 0.45) {
+  if (!soundOn || !AudioContextClass) return;
+  const asked = Date.now();
+  wakeAudio().then(() => {
+    // Phones keep sound locked until a tap. Don't play notes that are long out of date.
+    if (soundOn && audio && Date.now() - asked < 1500) schedule(notes, volume);
+  }).catch(() => { /* no sound on this device */ });
+}
+
+function schedule(notes, volume) {
   for (const [pitch, start] of notes) {
-    for (const [multiple, loudness, length] of [[1, 1, 0.45], [4, 0.18, 0.12]]) {
-      const at = audio.currentTime + start;
+    for (const [multiple, loudness, length] of [[1, 1, 0.8], [2, 0.3, 0.4], [4, 0.2, 0.12]]) {
+      const at = audio.currentTime + 0.02 + start;
       const osc = audio.createOscillator();
       const gain = audio.createGain();
       osc.frequency.value = pitch * multiple;
@@ -132,16 +145,23 @@ function play(notes, volume = 0.22) {
   }
 }
 
+// Sound can stay stuck after a phone call or switching apps, so start fresh on the next tap.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !audio) return;
+  audio.close().catch(() => { });
+  audio = null;
+});
+
 // One step up the scale for each number, so bigger numbers sound higher.
-const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 const sounds = {
   count: n => play([[SCALE[n - 1], 0]]),
-  start: () => play([[392, 0], [523, 0.1]]),
-  right: () => play([[523, 0], [659, 0.1], [784, 0.2]]),
-  wrong: () => play([[330, 0], [294, 0.14]], 0.14),
-  stars: n => play([[523, 0], [659, 0.3], [784, 0.6]].slice(0, n).concat([[1047, n * 0.3]])),
+  start: () => play([[784, 0], [1047, 0.12]]),
+  right: () => play([[1047, 0], [1319, 0.1], [1568, 0.2]]),
+  wrong: () => play([[659, 0], [587, 0.16]], 0.3),
+  stars: n => play([[1047, 0], [1319, 0.3], [1568, 0.6]].slice(0, n).concat([[2093, n * 0.3]])),
   // Each picture in a pattern has its own note, so the pattern can be heard.
-  pattern: i => play([[[330, 523, 784][i], 0]]),
+  pattern: i => play([[[587, 880, 1319][i], 0]]),
 };
 
 /* ---------- Voice ---------- */
@@ -162,17 +182,35 @@ function findVoice() {
   const voices = synth?.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang) || [];
   return voices.sort((a, b) => voiceScore(b) - voiceScore(a))[0];
 }
+// A voice we know is there. Questions that can't be understood without hearing them need this.
 const canSpeak = () => soundOn && Boolean(findVoice());
+// Some Android browsers never list their voices but can still speak, so it's worth trying.
+const mightSpeak = () => canSpeak() || (soundOn && Boolean(synth) && !synth.getVoices().length);
+
+let speech = null; // kept here because some browsers stop talking if it is thrown away
+let speechTimer = 0;
 
 function say(text) {
-  if (!canSpeak()) return;
+  clearTimeout(speechTimer);
+  if (!mightSpeak()) return;
   const voice = findVoice();
-  synth.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.voice = voice;
-  speech.lang = voice.lang;
+  speech = new SpeechSynthesisUtterance(text);
+  if (voice) speech.voice = voice;
+  speech.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
   speech.rate = 0.85;
-  synth.speak(speech);
+  speech.volume = 1;
+  if (synth.speaking || synth.pending) {
+    // Many browsers drop words that are spoken at the same moment as others are stopped.
+    synth.cancel();
+    speechTimer = setTimeout(() => synth.speak(speech), 80);
+  } else {
+    synth.resume();
+    synth.speak(speech);
+  }
+}
+function hush() {
+  clearTimeout(speechTimer);
+  synth?.cancel();
 }
 
 /* ---------- Making questions ---------- */
@@ -484,7 +522,7 @@ function drawText() {
   all('[data-lang]').forEach(node => node.setAttribute('aria-pressed', node.dataset.lang === lang));
   $('home').setAttribute('aria-label', t.home);
   $('speak').setAttribute('aria-label', t.speak);
-  $('speak').hidden = !canSpeak();
+  $('speak').hidden = !mightSpeak();
   $('sound').setAttribute('aria-label', t.sound);
   $('sound').setAttribute('aria-pressed', soundOn);
   $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
@@ -645,7 +683,7 @@ function next() {
 
 function goHome() {
   stopTimers();
-  synth?.cancel();
+  hush();
   show('home');
   document.querySelector('h1').focus({ preventScroll: true });
 }
@@ -656,7 +694,7 @@ all('.game').forEach(node => node.addEventListener('click', () => start(node.dat
 all('[data-lang]').forEach(node => node.addEventListener('click', () => {
   lang = node.dataset.lang;
   store.set('lang', lang);
-  synth?.cancel();
+  hush();
   drawText();
 }));
 $('home').addEventListener('click', goHome);
@@ -666,9 +704,11 @@ $('speak').addEventListener('click', () => say(promptText()));
 $('sound').addEventListener('click', () => {
   soundOn = !soundOn;
   store.set('sound', soundOn ? 'on' : 'off');
-  synth?.cancel();
+  hush();
   drawText();
+  // Lets grown-ups check the sound straight away.
   sounds.start();
+  say(TEXT[lang].title);
 });
 // Some browsers load their voices a moment after the page.
 synth?.addEventListener?.('voiceschanged', drawText);

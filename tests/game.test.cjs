@@ -192,6 +192,40 @@ function checkQuestions() {
   assert.deepEqual(await page.evaluate(() => [said.length, notes]), [0, 0]);
   assert(!await page.isVisible('#speak'));
 
+  // Turning sound back on plays and says something, and asks iPhones to ignore silent mode.
+  await page.evaluate(() => Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true }));
+  await page.click('#sound');
+  await page.waitForFunction(() => notes > 0);
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback');
+  assert.equal(await page.evaluate(() => said.length), lang === 'en' ? 1 : 0);
+  // Words that interrupt other words wait a moment, so browsers don't drop them.
+  if (lang === 'en') {
+    await page.evaluate(() => {
+      Object.defineProperty(speechSynthesis, 'speaking', { value: true, configurable: true });
+      said.length = 0;
+      say('one');
+      say('two');
+    });
+    assert.deepEqual(await page.evaluate(() => said), []);
+    await page.clock.runFor(100);
+    assert.deepEqual(await page.evaluate(() => said), ['two']);
+    await page.evaluate(() => delete speechSynthesis.speaking);
+  }
+  // Browsers that don't list their voices still get spoken to, in the right language.
+  const spoken = await page.evaluate(() => {
+    const list = speechSynthesis.getVoices;
+    const speak = speechSynthesis.speak;
+    let heard;
+    speechSynthesis.getVoices = () => [];
+    speechSynthesis.speak = u => { heard = u.lang; };
+    say('hello');
+    speechSynthesis.getVoices = list;
+    speechSynthesis.speak = speak;
+    return heard;
+  });
+  assert.equal(spoken, lang === 'en' ? 'en-US' : 'ms-MY');
+  await page.click('#sound');
+
   // Still opens with no internet, with everything remembered.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => { }));
   await context.setOffline(true);
