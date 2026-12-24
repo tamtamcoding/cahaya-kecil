@@ -46,6 +46,8 @@ h1 { font-size: clamp(36px, 5vw, 58px); }
   line-height: 1.2;
   text-decoration: none;
 }
+.ways { display: flex; flex-wrap: wrap; gap: 10px; }
+.words .story { padding-inline: 28px; background: var(--leaf); color: #fff; }
 .play:active, #coffee:active { transform: translateY(3px); }
 
 .scene { position: relative; min-width: 0; }
@@ -109,6 +111,8 @@ dd { max-width: 34em; }
 @media (max-width: 760px) {
   .hero { grid-template-columns: 1fr; gap: 20px; padding-block: 12px 28px; text-align: center; }
   .words p { margin: 12px auto 20px; font-size: 18px; }
+  .ways { justify-content: center; }
+  .play, .words .story { padding: 15px 17px; font-size: 18px; }
   .scene { max-width: 460px; margin: 0 auto; width: 100%; }
   main { gap: 48px; padding-block: 40px 56px; }
   #facts { grid-template-columns: 1fr; gap: 20px; }

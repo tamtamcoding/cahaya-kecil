@@ -17,6 +17,8 @@ The title is a big play button that mixes all eight games at the child's level, 
 
 After the first visit it also opens without internet. On a phone, use **Add to Home Screen** to open it like an app.
 
+There is also a story to read together, **Kelip and the Lost Light / Kelip dan Cahaya yang Hilang**. Four friends find 1, 2, 3 and 4 little lights, and the child counts all 10. The device can read it aloud, or a grown-up can, with a question to talk about on every page.
+
 ## How it teaches
 
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
@@ -39,7 +41,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`).
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en` and `node tests/story.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`).
 
 ## Files
 
@@ -48,4 +50,6 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `learning-game/game.js`: the eight games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
 - `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
 - `index.html`, `home.css`, `home.js`: the Cahaya Kecil home page. The Buy Me a Coffee address is `COFFEE_LINK` at the top of `home.js`; leave it empty to hide that section
+- `stories/stories.js`: the story, page by page (see `STORY`), and its text in both languages. `art.js` holds the drawings
+- `learning-game/sound.js`: notes and voice, shared by the games and the stories
 - `learning-game/night.js`: the crickets, water and frog, shared by the home page and the game menu
