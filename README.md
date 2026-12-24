@@ -48,3 +48,4 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `learning-game/game.js`: the eight games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
 - `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
 - `index.html`, `home.css`, `home.js`: the Cahaya Kecil home page. The Buy Me a Coffee address is `COFFEE_LINK` at the top of `home.js`; leave it empty to hide that section
+- `learning-game/night.js`: the crickets, water and frog, shared by the home page and the game menu

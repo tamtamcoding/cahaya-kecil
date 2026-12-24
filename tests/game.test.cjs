@@ -239,13 +239,29 @@ async function checkHomePage(page, context, picture) {
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await checkHomePage(page, context, shots && path.join(shots, `${size}-${lang}-site.png`));
+  // Play lets a frog croak, then opens the games, where the crickets carry on in the menu only.
+  await page.evaluate(() => { const real = croak; croak = context => { console.log('croaked', context.state); real(context); }; });
+  const croaked = page.waitForEvent('console', m => m.text().startsWith('croaked'));
   await page.click('#play');
+  await croaked;
   await page.waitForURL('**/learning-game/');
   await page.waitForSelector('.game');
   assert.equal(await page.getAttribute('html', 'lang'), lang); // follows the device's language
   await fits('home');
   await cardsAreTidy();
   await shot('home-new');
+  await page.click(`[data-lang=${lang}]`);
+  await page.waitForFunction(() => audio?.state === 'running' && night?.gain.value > 0);
+  await page.evaluate(() => { window.quiet = night; });
+  await page.click('#mix');
+  assert.equal(await page.evaluate(() => night), null);
+  await page.waitForFunction(() => quiet.gain.value < 0.01);
+  await page.click('#home');
+  await page.waitForFunction(() => night && night !== quiet);
+  await page.click('#sound');
+  assert.deepEqual(await page.evaluate(() => [night, audio]), [null, null]);
+  await page.click('#sound');
+  await page.waitForFunction(() => night?.context === audio);
   await page.evaluate(checkQuestions);
 
   const plan = { count: 0, find: 3, order: 2, more: 2, add: 6, take: 2, pattern: 2, shapes: 2 };

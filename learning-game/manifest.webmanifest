@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#d9efff",
-  "theme_color": "#d9efff",
+  "background_color": "#121a40",
+  "theme_color": "#121a40",
   "icons": [
     { "src": "firefly-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "firefly-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
