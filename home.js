@@ -1,8 +1,8 @@
 'use strict';
 
-// Your Buy Me a Coffee page, for example 'https://buymeacoffee.com/yourname'.
+// The Buy Me a Coffee page.
 // The support section stays hidden while this is empty.
-const COFFEE_LINK = '';
+const COFFEE_LINK = 'https://buymeacoffee.com/timtamtumtech';
 
 const TEXT = {
   en: {
