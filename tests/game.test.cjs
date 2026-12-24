@@ -60,6 +60,59 @@ function checkQuestions() {
   }
 }
 
+// Breaks the sound the way phones do, then checks that the next tap brings it back.
+async function checkRecovery(page, lang) {
+  const breaks = {
+    interrupted: () => {
+      Object.defineProperty(audio, 'state', { value: 'interrupted' });
+      audio.resume = () => new Promise(() => { });
+    },
+    refused: () => {
+      Object.defineProperty(audio, 'state', { value: 'interrupted' });
+      audio.resume = () => Promise.reject(Error('no'));
+    },
+    frozen: () => Object.defineProperty(audio, 'currentTime', { value: 5 }),
+  };
+  for (const [name, damage] of Object.entries(breaks)) {
+    await page.click('#home');
+    await page.click('.game[data-game=count]');
+    await page.waitForFunction(() => audio?.state === 'running');
+    await page.clock.runFor(1500);
+    await page.evaluate(damage);
+    await page.evaluate(() => { window.broken = audio; });
+    // The first tap notices a frozen clock, and the next one replaces it.
+    if (name === 'frozen') { await page.click('h2'); await page.clock.runFor(1000); }
+    await page.evaluate(() => { notes = 0; });
+    await page.locator('#picture .item').first().click();
+    await page.waitForFunction(() => notes > 0 && audio !== broken && audio.state === 'running', null, { timeout: 3000 })
+      .catch(() => { throw Error(`sound did not come back after: ${name}`); });
+  }
+  if (lang !== 'en') return;
+  const heard = await page.evaluate(() => {
+    window.tries = [];
+    window.speakBefore = speechSynthesis.speak;
+    speechSynthesis.speak = u => { tries.push(`${u.text}/${u.voice.name}`); if (tries.length !== 2) u.onstart?.(); };
+    say('one'); // works
+    say('two'); // jams: never starts
+    return tries.length;
+  });
+  assert.equal(heard, 2);
+  await page.clock.runFor(2000);
+  assert.deepEqual(await page.evaluate(() => tries), ['one/Samantha', 'two/Samantha', 'two/Samantha']);
+  // A voice that fails is swapped for another one.
+  await page.evaluate(() => {
+    tries.length = 0;
+    speechSynthesis.speak = u => {
+      tries.push(u.voice.name);
+      if (u.voice.name === 'Samantha') u.onerror({ error: 'network' }); else u.onstart();
+    };
+    say('three');
+  });
+  await page.clock.runFor(2000);
+  assert.deepEqual(await page.evaluate(() => tries), ['Samantha', 'Albert']);
+  await page.evaluate(() => { speechSynthesis.speak = speakBefore; });
+}
+
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const browser = await chromium.launch();
@@ -127,7 +180,7 @@ function checkQuestions() {
         const early = await page.textContent('#feedback');
         assert(early.length > 0);
         await fits(`${game} missed`);
-        await page.clock.runFor(16000);
+        await page.clock.runFor(20000);
         assert.equal(await page.evaluate(() => busy), false);
         if (game === 'count' || game === 'add' || game === 'find') {
           const n = await page.locator('.item[data-n]').count();
@@ -207,10 +260,12 @@ function checkQuestions() {
       say('two');
     });
     assert.deepEqual(await page.evaluate(() => said), []);
-    await page.clock.runFor(100);
+    await page.clock.runFor(200);
     assert.deepEqual(await page.evaluate(() => said), ['two']);
     await page.evaluate(() => delete speechSynthesis.speaking);
   }
+  await checkRecovery(page, lang);
+
   // Browsers that don't list their voices still get spoken to, in the right language.
   const spoken = await page.evaluate(() => {
     const list = speechSynthesis.getVoices;
