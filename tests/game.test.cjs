@@ -135,15 +135,29 @@ async function checkHomePage(page, context, picture) {
     if (!same(TEXT.en, TEXT.ms)) throw Error('home page words are missing in one language');
   });
   const lights = page.locator('.light');
-  // Nothing plays until a firefly is tapped. The bell stops it, and so does leaving the page.
+  // Nothing plays until a tap. The bell shows whether there is sound, and turns it on or off.
+  const bell = () => page.textContent('#sound');
+  await page.evaluate(() => Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true }));
   assert.equal(await page.evaluate(() => audio), null);
+  assert.equal(await bell(), '🔕');
+  await page.click('#sound');
+  await page.waitForFunction(() => audio?.state === 'running');
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback', 'iPhone silent mode would mute the home page');
+  assert.equal(await bell(), '🔔');
   await lights.nth(0).click();
-  await page.waitForFunction(() => audio?.state === 'running' && notes > 0);
+  await page.waitForFunction(() => notes > 0);
+  // What reaches the speaker is loud enough to hear, and never distorts.
+  const heard = await page.evaluate(async () => {
+    const night = makeNight(new OfflineAudioContext(2, 1, 44100)).getChannelData(0);
+    return { peak: night.reduce((a, b) => Math.max(a, Math.abs(b)), 0), average: Math.sqrt(night.reduce((a, b) => a + b * b, 0) / night.length) };
+  });
+  assert(heard.peak > 0.15 && heard.peak < 0.4 && heard.average > 0.02, JSON.stringify(heard));
   await page.click('#sound');
   assert.equal(await page.evaluate(() => audio), null);
   await page.evaluate(() => { notes = 0; });
   await lights.nth(1).click();
   assert.deepEqual(await page.evaluate(() => [audio, notes]), [null, 0]);
+  assert.equal(await bell(), '🔕');
   await page.click('#sound');
   await page.waitForFunction(() => audio?.state === 'running');
   await page.evaluate(() => {
