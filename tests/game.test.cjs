@@ -121,6 +121,39 @@ async function checkRecovery(page, lang) {
   await page.evaluate(() => { speechSynthesis.speak = speakBefore; });
 }
 
+// The Cahaya Kecil page: language, fireflies, and the support link.
+async function checkHomePage(page, context, picture) {
+  assert.equal(await page.getAttribute('html', 'lang'), lang);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert(await wide() <= 0, 'home page is too wide');
+  assert(await page.locator('#play').evaluate(a => a.getBoundingClientRect().bottom <= innerHeight), 'play button is off screen');
+  assert.equal(await page.locator('#games li').count(), 8);
+  // Both languages have all the same words.
+  await page.evaluate(() => {
+    const shape = x => (Array.isArray(x) ? x.map(shape) : typeof x);
+    const same = (a, b) => JSON.stringify(Object.entries(a).map(([k, v]) => [k, shape(v)]).sort()) === JSON.stringify(Object.entries(b).map(([k, v]) => [k, shape(v)]).sort());
+    if (!same(TEXT.en, TEXT.ms)) throw Error('home page words are missing in one language');
+  });
+  const lights = page.locator('.light');
+  for (let i = 0; i < 9; i++) await lights.nth(i).click();
+  assert.equal(await page.textContent('#count'), '9');
+  await lights.nth(0).click(); // already lit, so it isn't counted twice
+  assert.equal(await page.textContent('#count'), '9');
+  if (picture) await page.screenshot({ path: picture, fullPage: true });
+  await lights.nth(9).click();
+  assert.match(await page.textContent('#count'), /10/);
+  await lights.nth(3).click();
+  assert.equal(await page.locator('.light[data-n]').count(), 0);
+  // The support section shows only when there is a real link to open.
+  const link = await page.evaluate(() => COFFEE_LINK);
+  assert.equal(await page.isVisible('#support'), Boolean(link));
+  if (link) assert.match(await page.getAttribute('#coffee', 'href'), /^https:\/\/(www\.)?buymeacoffee\.com\/\w/);
+  await page.click(`[data-lang=${other}]`);
+  assert.equal(await page.getAttribute('html', 'lang'), other);
+  assert(await wide() <= 0, 'home page is too wide in the other language');
+  await page.click(`[data-lang=${lang}]`);
+}
+
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const browser = await chromium.launch();
@@ -174,6 +207,8 @@ async function checkRecovery(page, lang) {
     .then(list => page.locator('.answer').nth(list.indexOf(right)).click());
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await checkHomePage(page, context, shots && path.join(shots, `${size}-${lang}-site.png`));
+  await page.click('#play');
   await page.waitForURL('**/learning-game/');
   await page.waitForSelector('.game');
   assert.equal(await page.getAttribute('html', 'lang'), lang); // follows the device's language

@@ -1,4 +1,4 @@
-# Learning Game
+# Cahaya Kecil
 
 A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight games:
 
@@ -47,4 +47,4 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `learning-game/style.css`: colours and layout
 - `learning-game/game.js`: the eight games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
 - `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
-- `index.html`: sends visitors to the game
+- `index.html`, `home.css`, `home.js`: the Cahaya Kecil home page. Set `COFFEE_LINK` at the top of `home.js` to show the Buy Me a Coffee section

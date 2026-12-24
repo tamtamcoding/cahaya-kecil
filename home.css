@@ -1,0 +1,114 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { --ink: #1f2a5a; --night: #121a40; --leaf: #26376f; --glow: #ffd95a; --sky: #d9efff; }
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font: 18px/1.5 ui-rounded, "Arial Rounded MT Bold", "Varela Round", Nunito, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2 { line-height: 1.12; text-wrap: balance; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* Night: the firefly tree */
+.night { background: var(--night); color: #fff; }
+header, .hero, main { width: 100%; max-width: 1080px; margin: 0 auto; padding-inline: 20px; }
+header { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+.brand { font-size: 24px; font-weight: 700; }
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: .5em;
+  height: .5em;
+  margin-right: .45em;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 .5em .15em rgb(255 217 90 / .7);
+}
+.lang { display: flex; padding: 4px; border-radius: 30px; background: var(--leaf); }
+.lang button { min-width: 48px; height: 44px; border-radius: 22px; font-weight: 700; }
+.lang button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+.hero { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 40px; padding-block: 28px 56px; }
+h1 { font-size: clamp(36px, 5vw, 58px); }
+.words p { margin: 18px 0 28px; max-width: 26em; font-size: 20px; color: #cfd9ff; }
+.play, #coffee {
+  display: inline-block;
+  padding: 16px 38px;
+  border-radius: 40px;
+  background: var(--glow);
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.play:active, #coffee:active { transform: translateY(3px); }
+
+.scene { position: relative; min-width: 0; }
+.scene svg { display: block; width: 100%; }
+.tree { fill: var(--leaf); }
+.roots { fill: none; stroke: var(--leaf); stroke-width: 7; stroke-linecap: round; }
+.water { fill: #0c1230; }
+.ripples { fill: none; stroke: var(--leaf); stroke-width: 3; stroke-linecap: round; }
+.light {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  padding: 0;
+  border-radius: 50%;
+}
+.light::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--glow);
+  animation: blink 3s var(--wait) infinite;
+}
+.light[data-n]::before {
+  content: attr(data-n);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 22px 8px rgb(255 217 90 / .55);
+  animation: none;
+}
+@keyframes blink { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+#count { display: grid; place-items: center; min-height: 64px; text-align: center; color: #cfd9ff; }
+#count.number { color: var(--glow); font-size: 48px; font-weight: 700; line-height: 1; }
+
+/* Day: for grown-ups */
+main { display: grid; gap: 64px; padding-block: 56px 72px; }
+main > section { min-width: 0; }
+h2 { margin-bottom: 24px; font-size: clamp(28px, 3.6vw, 38px); }
+#games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px 24px; list-style: none; }
+#games li { display: flex; align-items: center; gap: 14px; line-height: 1.3; }
+#games span { flex: none; display: grid; place-items: center; width: 104px; height: 64px; border-radius: 18px; font-size: 21px; font-weight: 700; white-space: nowrap; }
+#facts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; }
+dt { font-size: 21px; font-weight: 700; }
+dd { max-width: 34em; }
+.coffee { padding: 36px 24px; border-radius: 32px; background: #fff; text-align: center; }
+.coffee h2 { margin-bottom: 10px; }
+.coffee p { max-width: 30em; margin: 0 auto 24px; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; padding-block: 12px 28px; text-align: center; }
+  .words p { margin: 12px auto 20px; font-size: 18px; }
+  .scene { max-width: 460px; margin: 0 auto; width: 100%; }
+  main { gap: 48px; padding-block: 40px 56px; }
+  #facts { grid-template-columns: 1fr; gap: 20px; }
+  #coffee { padding: 15px 24px; font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
