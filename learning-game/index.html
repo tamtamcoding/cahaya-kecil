@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A counting and adding game for kids aged 4 to 5, in English and Bahasa Melayu.">
+  <title>Count and Play</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐥</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header>
+    <button id="home" class="round" hidden><span aria-hidden="true">🏠</span></button>
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button data-lang="en" aria-label="English">EN</button>
+      <button data-lang="ms" aria-label="Bahasa Melayu">BM</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-home">
+      <h1 data-text="title" tabindex="-1"></h1>
+      <div class="games">
+        <button class="game count" data-game="count">
+          <span class="art" aria-hidden="true"><span>🐥</span><span>🐥</span><span>🐥</span></span>
+          <span class="name" data-text="count"></span>
+          <span class="best"></span>
+        </button>
+        <button class="game find" data-game="find">
+          <span class="art" aria-hidden="true"><b>5</b></span>
+          <span class="name" data-text="find"></span>
+          <span class="best"></span>
+        </button>
+        <button class="game add" data-game="add">
+          <span class="art" aria-hidden="true"><span>🍎</span><b>+</b><span>🍎</span></span>
+          <span class="name" data-text="add"></span>
+          <span class="best"></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-play" hidden>
+      <div id="progress" role="img"></div>
+      <div class="ask">
+        <h2 id="prompt" tabindex="-1"></h2>
+        <button id="speak" class="round" hidden><span aria-hidden="true">🔊</span></button>
+      </div>
+      <div id="picture"></div>
+      <div id="answers"></div>
+      <p id="feedback" role="status"></p>
+    </section>
+
+    <section id="screen-end" hidden>
+      <div id="stars" role="img"></div>
+      <h2 id="end-title" data-text="done" tabindex="-1"></h2>
+      <div class="end-buttons">
+        <button id="again" class="big" data-text="again"></button>
+        <button id="end-home" class="big plain" data-text="home"></button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
