@@ -127,6 +127,7 @@ async function checkRecovery(page, lang) {
   const [width, height] = SIZES[size];
   const context = await browser.newContext({ viewport: { width, height }, locale: lang === 'ms' ? 'ms-MY' : 'en-GB' });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', e => errors.push(String(e)));
@@ -271,6 +272,46 @@ async function checkRecovery(page, lang) {
     await page.click('#end-home');
   }
   if (lang === 'en') assert.deepEqual(await page.evaluate(() => [...voices]), ['Samantha']);
+
+  // A mixed round has every game, with the two hardest ones twice and never twice in a row.
+  await page.evaluate(() => {
+    for (let i = 0; i < 500; i++) {
+      const list = makeMix();
+      const count = name => list.filter(x => x === name).length;
+      const names = Object.keys(GAMES);
+      const twice = names.filter(x => count(x) === 2);
+      const once = names.filter(x => count(x) === 1);
+      const worst = Math.max(...twice.map(x => progressIn(x).level));
+      if (list.length !== ROUND || twice.length !== 2 || once.length !== names.length - 2) throw Error('mix ' + list);
+      if (once.some(x => progressIn(x).level < worst)) throw Error('wrong games repeated ' + list);
+      if (list.some((x, k) => x === list[k - 1])) throw Error('same game twice in a row ' + list);
+    }
+  });
+  await page.evaluate(() => { for (const g of Object.keys(GAMES)) progress[g] = { level: 0, streak: 2 }; });
+  await page.click('#mix');
+  const played = [];
+  for (let i = 0; i < 10; i++) {
+    const name = await page.evaluate(() => game);
+    played.push(name);
+    assert.equal(await page.getAttribute('body', 'data-game'), name);
+    await fits(`mix ${name}`);
+    if (i === 4) {
+      await shot('mix');
+      await tap(false);
+      await page.clock.runFor(20000);
+    }
+    await tap(true);
+    await page.clock.runFor(await page.evaluate(() => GAMES[game].pause + 100));
+  }
+  assert.equal(new Set(played).size, 8);
+  // One more right answer than before moves a game up a level, even in a mixed round.
+  const levels = await page.evaluate(() => Object.fromEntries(Object.keys(GAMES).map(g => [g, progress[g].level])));
+  for (const [name, at] of Object.entries(levels)) assert.equal(at, name === played[4] ? 0 : 1, `${name} level`);
+  assert.equal(await page.locator('#stars span:not(.off)').count(), 3);
+  assert.equal(await page.textContent('#tip'), await page.evaluate(([l, g]) => TEXT[l].tip[g], [lang, played[4]]));
+  await page.click('#again');
+  assert.equal(await page.evaluate(() => mode), 'mix');
+  await page.click('#home');
 
   // Answering while the game is still explaining stops the explanation.
   await page.click('.game[data-game=count]');

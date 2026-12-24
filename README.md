@@ -13,6 +13,8 @@ A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight game
 | Patterns / Pola | Working out what comes next |
 | Shapes / Bentuk | Naming shapes, even when tilted or resized |
 
+The title is a big play button that mixes all eight games at the child's level, and brings back the two they find hardest.
+
 After the first visit it also opens without internet. On a phone, use **Add to Home Screen** to open it like an app.
 
 ## How it teaches
