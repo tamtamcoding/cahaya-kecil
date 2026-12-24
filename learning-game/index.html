@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="A counting and adding game for kids aged 4 to 5, in English and Bahasa Melayu.">
+  <meta name="description" content="Counting, adding, patterns and shapes for kids aged 4 to 5, in English and Bahasa Melayu.">
+  <meta name="theme-color" content="#d9efff">
   <title>Count and Play</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐥</text></svg>">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script defer src="game.js"></script>
 </head>
@@ -23,19 +26,34 @@
     <section id="screen-home">
       <h1 data-text="title" tabindex="-1"></h1>
       <div class="games">
-        <button class="game count" data-game="count">
+        <button class="game" data-game="count">
           <span class="art" aria-hidden="true"><span>🐥</span><span>🐥</span><span>🐥</span></span>
           <span class="name" data-text="count"></span>
           <span class="best"></span>
         </button>
-        <button class="game find" data-game="find">
-          <span class="art" aria-hidden="true"><b>5</b></span>
+        <button class="game" data-game="find">
+          <span class="art" aria-hidden="true"><b class="huge">5</b></span>
           <span class="name" data-text="find"></span>
           <span class="best"></span>
         </button>
-        <button class="game add" data-game="add">
+        <button class="game" data-game="more">
+          <span class="art versus" aria-hidden="true"><span>🍌</span><i></i><span>🍌🍌<br>🍌🍌</span></span>
+          <span class="name" data-text="more"></span>
+          <span class="best"></span>
+        </button>
+        <button class="game" data-game="add">
           <span class="art" aria-hidden="true"><span>🍎</span><b>+</b><span>🍎</span></span>
           <span class="name" data-text="add"></span>
+          <span class="best"></span>
+        </button>
+        <button class="game" data-game="pattern">
+          <span class="art small" aria-hidden="true"><span>🐸</span><span>🌼</span><span>🐸</span><b>?</b></span>
+          <span class="name" data-text="pattern"></span>
+          <span class="best"></span>
+        </button>
+        <button class="game" data-game="shapes">
+          <span class="art" aria-hidden="true"><i data-shape="triangle" data-colour="#2b7de0"></i><i data-shape="circle" data-colour="#e8543f"></i></span>
+          <span class="name" data-text="shapes"></span>
           <span class="best"></span>
         </button>
       </div>
@@ -59,6 +77,7 @@
         <button id="again" class="big" data-text="again"></button>
         <button id="end-home" class="big plain" data-text="home"></button>
       </div>
+      <p class="tip"><strong data-text="tipLabel"></strong><span id="tip"></span></p>
     </section>
   </main>
 </body>

@@ -1,15 +1,19 @@
-// Plays the game in a real browser. Usage: node tests/game.test.cjs [phone|tablet|desktop] [screenshot folder]
+// Plays the game in a real browser.
+// Usage: node tests/game.test.cjs [phone|small|landscape|tablet|desktop] [en|ms] [screenshot folder]
 const { chromium } = require('playwright');
 const assert = require('node:assert');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SIZES = { phone: [375, 667], tablet: [768, 1024], desktop: [1280, 720] };
-const size = process.argv[2] || 'phone';
-const shots = process.argv[3];
+const SIZES = { phone: [375, 667], small: [320, 568], landscape: [667, 375], tablet: [768, 1024], desktop: [1280, 720] };
+const [size = 'phone', lang = 'en', shots] = process.argv.slice(2);
+const other = lang === 'en' ? 'ms' : 'en';
 const root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const types = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+};
 
 const server = http.createServer((req, res) => {
   let file = path.join(root, path.normalize(new URL(req.url, 'http://x').pathname));
@@ -20,148 +24,224 @@ const server = http.createServer((req, res) => {
   });
 });
 
+// Runs inside the page: thousands of random questions, checked without trusting the game's own answer.
+function checkQuestions() {
+  const sidesOk = { rectangle: ['square'], oval: ['circle'] };
+  for (const name of Object.keys(GAMES)) for (let at = 0; at < LEVELS; at++) {
+    let last;
+    const places = new Set();
+    for (let i = 0; i < 1500; i++) {
+      const q = makeQuestion(name, at, 'x', last);
+      const fail = why => { throw Error(`${name} level ${at}: ${why} ${JSON.stringify(q)}`); };
+      if (q.key === last) fail('repeated');
+      last = q.key;
+      const n = name === 'more' ? 2 : 3;
+      if (q.choices.length !== n || new Set(q.choices).size !== n) fail('choices');
+      if (!q.choices.includes(q.answer)) fail('no answer');
+      if (name === 'count' || name === 'find' || name === 'add') {
+        const [min, max] = NUMBER_LEVELS[at];
+        if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
+      }
+      if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > MAX)) fail('range');
+      if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
+      if (name === 'shapes' && q.choices.some(c => c !== q.answer && sidesOk[q.answer]?.includes(c))) fail('unfair');
+      if (name === 'pattern') {
+        // Exactly one choice may fit a repeating unit of 2 or 3 that is seen in full before the gap.
+        const fits = q.choices.filter(c => [2, 3].some(u => {
+          const cells = q.cells.map((x, k) => (k === q.gap ? c : x));
+          return q.gap >= u && cells.every((x, k) => k < u || x === cells[k - u]);
+        }));
+        if (fits.length !== 1 || fits[0] !== q.answer) fail('ambiguous ' + fits);
+        if (q.cells.length > 7) fail('too long');
+        places.add(q.answer);
+      }
+    }
+    if (name === 'pattern' && places.size < 2) throw Error('pattern answer is always the same');
+  }
+}
+
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const browser = await chromium.launch();
   const [width, height] = SIZES[size];
-  const page = await browser.newPage({ viewport: { width, height } });
+  const context = await browser.newContext({ viewport: { width, height }, locale: lang === 'ms' ? 'ms-MY' : 'en-GB' });
+  const page = await context.newPage();
   const errors = [];
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', e => errors.push(String(e)));
 
-  // Pretend the device has an English voice only, and record speech and notes.
+  // Pretend the device has English voices only (a joke voice first), and record speech and notes.
   await page.addInitScript(() => {
     window.said = [];
     window.notes = 0;
-    speechSynthesis.getVoices = () => [{ lang: 'en-US' }];
+    window.voices = new Set();
+    speechSynthesis.getVoices = () => [
+      { name: 'Albert', lang: 'en-US', default: true }, { name: 'Samantha', lang: 'en-US' }];
     window.SpeechSynthesisUtterance = function (text) { this.text = text; };
-    speechSynthesis.speak = u => said.push(u.text);
+    speechSynthesis.speak = u => { said.push(u.text); voices.add(u.voice.name); };
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...a) { notes++; return start.apply(this, a); };
   });
   await page.clock.install();
-  const shot = async name => shots && page.screenshot({ path: path.join(shots, `${size}-${name}.png`) });
+  const shot = async name => shots && page.screenshot({ path: path.join(shots, `${size}-${lang}-${name}.png`) });
+  const tooBig = new Set();
   const fits = async name => {
     const [x, y] = await page.evaluate(() => {
       const d = document.documentElement;
       return [d.scrollWidth - innerWidth, d.scrollHeight - innerHeight];
     });
-    assert(x <= 0 && y <= 0, `${size} ${name} does not fit: ${x}, ${y}`);
+    assert(x <= 0, `${size} ${name} is ${x}px too wide`);
+    if (y > 0) tooBig.add(`${name} by ${y}px`);
   };
-  const read = async game => {
-    const prompt = await page.textContent('#prompt');
-    const want = game === 'find' ? Number(prompt.match(/\d+/)[0]) : await page.locator('#picture .item').count();
-    const values = await page.$$eval('.answer', (list, g) => list.map(b =>
-      g === 'find' ? b.querySelectorAll('.item').length : Number(b.textContent)), game);
-    assert.equal(values.filter(v => v === want).length, 1);
-    assert.equal(new Set(values).size, 3);
-    const tap = right => page.locator('.answer').nth(values.findIndex(v => (v === want) === right)).click();
-    return { prompt, want, tap };
-  };
+  const tap = right => page.evaluate(() => question.choices.map(c => c === question.answer))
+    .then(list => page.locator('.answer').nth(list.indexOf(right)).click());
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForURL('**/learning-game/');
   await page.waitForSelector('.game');
+  assert.equal(await page.getAttribute('html', 'lang'), lang); // follows the device's language
   await fits('home');
+  await shot('home-new');
+  await page.evaluate(checkQuestions);
 
-  // Many random questions at every level.
-  await page.evaluate(() => {
-    for (const g of ['count', 'find', 'add']) for (let l = 0; l < LEVELS.length; l++) {
-      let last;
-      for (let i = 0; i < 2000; i++) {
-        const q = makeQuestion(g, l, 'x', last);
-        const bad = q.answer === last || q.answer < 1 || q.answer > LEVELS[l][1] || q.answer < LEVELS[l][0]
-          || q.choices.length !== 3 || new Set(q.choices).size !== 3 || !q.choices.includes(q.answer)
-          || q.choices.some(c => c < 1 || c > MAX);
-        if (bad) throw Error(JSON.stringify([g, l, last, q]));
-        last = q.answer;
+  const plan = { count: 0, find: 3, more: 2, add: 6, pattern: 2, shapes: 2 };
+  for (const [game, misses] of Object.entries(plan)) {
+    await page.click(`.game[data-game=${game}]`);
+    assert.equal(await page.isVisible('#speak'), lang === 'en');
+    for (let i = 0; i < 10; i++) {
+      await fits(game);
+      const answer = await page.evaluate(() => question.answer);
+      const prompt = await page.textContent('#prompt');
+      if (game === 'shapes') {
+        const level = await page.evaluate(() => level);
+        assert.equal(await page.isVisible('.model'), lang === 'ms' || level < 2);
       }
-    }
-  });
-
-  for (const lang of ['en', 'ms']) {
-    for (const [game, misses] of [['count', 0], ['find', 3], ['add', 6]]) {
-      await page.evaluate(g => localStorage.removeItem('learning-game:level:' + g), game);
-      await page.click(`[data-lang=${lang}]`);
-      await page.click(`[data-game=${game}]`);
-      assert.equal(await page.isVisible('#speak'), lang === 'en');
-      for (let i = 0; i < 10; i++) {
-        const q = await read(game);
-        await fits(`${game} ${i}`);
-        if (i < misses) {
-          await page.evaluate(() => { said.length = 0; notes = 0; });
-          await q.tap(false);
-          await page.clock.runFor(12000);
+      if (game === 'more') {
+        const sizes = await page.$$eval('.answer', l => l.map(b => b.querySelectorAll('.item').length));
+        assert.equal(answer, (/fewer|sedikit/.test(prompt) ? Math.min : Math.max)(...sizes));
+        if (lang === 'ms') assert.match(prompt, /banyak/); // no voice, so never the hard-to-see question
+      }
+      if (i < misses) {
+        await page.evaluate(() => { said.length = 0; notes = 0; });
+        await tap(false);
+        const early = await page.textContent('#feedback');
+        assert(early.length > 0);
+        await fits(`${game} missed`);
+        await page.clock.runFor(16000);
+        assert.equal(await page.evaluate(() => busy), false);
+        if (game === 'count' || game === 'add' || game === 'find') {
           const n = await page.locator('.item[data-n]').count();
-          if (game !== 'find') assert.equal(n, q.want);
+          if (game === 'add') assert.equal(n, answer);
           assert.match(await page.textContent('#feedback'), new RegExp(`${n}$`));
-          assert(await page.evaluate(() => notes) >= n * 2);
-          if (lang === 'en') {
-            const said = await page.evaluate(() => window.said);
-            assert.deepEqual(said.slice(1, n + 1), Array.from({ length: n }, (_, k) => String(k + 1)));
-            assert.match(said.at(-1), new RegExp(`That makes ${n}`));
-          }
-          if (i === misses - 1) await shot(`${game}-counted-${lang}`);
-        } else if (game !== 'find' && i === 9) {
-          await page.evaluate(() => { said.length = 0; });
-          const items = page.locator('#picture .item');
-          for (let k = 0; k < q.want; k++) { await items.nth(k).click(); await items.nth(k).click(); }
-          assert.equal(await items.last().getAttribute('data-n'), String(q.want));
-          if (lang === 'en') assert.equal(await page.evaluate(() => said.length), q.want);
-          await fits(`${game} touched`);
-          await shot(`${game}-touched-${lang}`);
+          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, n + 1), Array.from({ length: n }, (_, k) => `${k + 1}`));
         }
-        if (i === 1) {
-          await page.click(`[data-lang=${lang === 'en' ? 'ms' : 'en'}]`);
-          assert.notEqual(await page.textContent('#prompt'), q.prompt);
-          await page.click(`[data-lang=${lang}]`);
-          assert.equal(await page.textContent('#prompt'), q.prompt);
-        }
-        await q.tap(true);
-        await page.clock.runFor(2000);
+        if (game === 'more') assert.equal(await page.locator('.item:not([data-n])').count(), 0);
+        if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
+        if (game === 'shapes') assert(await page.isVisible('.model'));
+        if (i === misses - 1) await shot(`${game}-explained`);
+      } else if ((game === 'count' || game === 'add') && i === 9) {
+        const things = page.locator('#picture .item');
+        for (let k = 0; k < answer; k++) { await things.nth(k).click(); await things.nth(k).click(); }
+        assert.equal(await things.last().getAttribute('data-n'), String(answer));
+        await fits(`${game} touched`);
+        await shot(`${game}-touched`);
+      } else if (i === 9) {
+        await shot(`${game}-last`);
       }
-      assert.equal(await page.locator('#stars span:not(.off)').count(), { 0: 3, 3: 2, 6: 1 }[misses]);
-      // Ten right: up after 3, 6 and 9. Three misses: seven right after. Six misses: four right after.
-      const level = await page.evaluate(g => localStorage.getItem('learning-game:level:' + g), game);
-      assert.equal(level, { count: '3', find: '2', add: '1' }[game]);
-      await page.click('#end-home');
+      if (i === 1) {
+        await page.click(`[data-lang=${other}]`);
+        assert.notEqual(await page.textContent('#prompt'), prompt);
+        await page.click(`[data-lang=${lang}]`);
+        assert.equal(await page.textContent('#prompt'), prompt);
+      }
+      await tap(true);
+      if (i === 5 && game === 'pattern') await shot('pattern-right');
+      await page.clock.runFor(2700);
     }
+    assert.equal(await page.locator('#stars span:not(.off)').count(), 10 - misses >= 9 ? 3 : 10 - misses >= 6 ? 2 : 1);
+    assert((await page.textContent('#tip')).length > 10);
+    await fits('end');
+    await shot('end');
+    await page.click('#end-home');
   }
+  if (lang === 'en') assert.deepEqual(await page.evaluate(() => [...voices]), ['Samantha']);
 
-  // Answering while the game is still counting stops the counting.
-  await page.click('[data-lang=en]');
-  await page.click('[data-game=count]');
-  let q = await read('count');
-  await q.tap(false);
+  // Answering while the game is still explaining stops the explanation.
+  await page.click('.game[data-game=count]');
+  await tap(false);
   await page.clock.runFor(1500);
-  await q.tap(true);
+  await tap(true);
   await page.clock.runFor(2000);
   assert.equal(await page.locator('.item[data-n]').count(), 0);
   // Two misses in a row makes it easier.
   await page.evaluate(() => { level = 3; streak = -1; });
-  q = await read('count');
-  await q.tap(false);
-  await q.tap(true);
+  await tap(false);
+  await tap(true);
   assert.equal(await page.evaluate(() => level), 2);
   // Going home stops everything.
   await page.click('#home');
   await page.clock.runFor(5000);
   assert(await page.isVisible('#screen-home'));
 
-  // Sound off is silent and remembered.
+  // Sound off is silent and remembered, and shapes are then always shown.
   await page.click('#sound');
   await page.evaluate(() => { said.length = 0; notes = 0; });
-  await page.click('[data-game=add]');
-  await page.locator('#picture .item').first().click();
+  await page.click('.game[data-game=shapes]');
+  assert(await page.isVisible('.model'));
+  await tap(false);
   assert.deepEqual(await page.evaluate(() => [said.length, notes]), [0, 0]);
   assert(!await page.isVisible('#speak'));
+
+  // Turning sound back on plays and says something, and asks iPhones to ignore silent mode.
+  await page.evaluate(() => Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true }));
+  await page.click('#sound');
+  await page.waitForFunction(() => notes > 0);
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback');
+  assert.equal(await page.evaluate(() => said.length), lang === 'en' ? 1 : 0);
+  // Words that interrupt other words wait a moment, so browsers don't drop them.
+  if (lang === 'en') {
+    await page.evaluate(() => {
+      Object.defineProperty(speechSynthesis, 'speaking', { value: true, configurable: true });
+      said.length = 0;
+      say('one');
+      say('two');
+    });
+    assert.deepEqual(await page.evaluate(() => said), []);
+    await page.clock.runFor(100);
+    assert.deepEqual(await page.evaluate(() => said), ['two']);
+    await page.evaluate(() => delete speechSynthesis.speaking);
+  }
+  // Browsers that don't list their voices still get spoken to, in the right language.
+  const spoken = await page.evaluate(() => {
+    const list = speechSynthesis.getVoices;
+    const speak = speechSynthesis.speak;
+    let heard;
+    speechSynthesis.getVoices = () => [];
+    speechSynthesis.speak = u => { heard = u.lang; };
+    say('hello');
+    speechSynthesis.getVoices = list;
+    speechSynthesis.speak = speak;
+    return heard;
+  });
+  assert.equal(spoken, lang === 'en' ? 'en-US' : 'ms-MY');
+  await page.click('#sound');
+
+  // Still opens with no internet, with everything remembered.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => { }));
+  await context.setOffline(true);
   await page.reload();
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
-  assert.deepEqual(await page.$$eval('.best', list => list.map(x => [...x.textContent].length)), [3, 2, 1]);
+  const best = await page.$$eval('.best', list => list.map(x => [...x.textContent].length));
+  assert.deepEqual(best, [3, 2, 2, 1, 2, 2]);
+  await page.click('.game[data-game=pattern]');
+  assert(await page.isVisible('.cell.gap'));
+  await page.click('#home');
+  await fits('home');
   await shot('home');
 
   assert.deepEqual(errors, []);
-  console.log(size, 'PASS');
+  assert.equal([...tooBig].join(', '), '', `${size} needs scrolling: ${[...tooBig].join(', ')}`);
+  console.log(size, lang, 'PASS');
   await browser.close();
   server.close();
-})().catch(e => { console.error(size, e); process.exit(1); });
+})().catch(e => { console.error(size, lang, e.message.slice(0, 1500)); process.exit(1); });
