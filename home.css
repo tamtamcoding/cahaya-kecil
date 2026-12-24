@@ -86,6 +86,8 @@ h1 { font-size: clamp(36px, 5vw, 58px); }
   animation: none;
 }
 @keyframes blink { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+.under { position: relative; padding: 0 56px; }
+#sound { position: absolute; right: 0; top: 10px; width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--leaf); font-size: 21px; line-height: 1; }
 #count { display: grid; place-items: center; min-height: 64px; text-align: center; color: #cfd9ff; }
 #count.number { color: var(--glow); font-size: 48px; font-weight: 700; line-height: 1; }
 

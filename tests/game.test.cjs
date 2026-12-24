@@ -135,8 +135,25 @@ async function checkHomePage(page, context, picture) {
     if (!same(TEXT.en, TEXT.ms)) throw Error('home page words are missing in one language');
   });
   const lights = page.locator('.light');
-  for (let i = 0; i < 9; i++) await lights.nth(i).click();
+  // Nothing plays until a firefly is tapped. The bell stops it, and so does leaving the page.
+  assert.equal(await page.evaluate(() => audio), null);
+  await lights.nth(0).click();
+  await page.waitForFunction(() => audio?.state === 'running' && notes > 0);
+  await page.click('#sound');
+  assert.equal(await page.evaluate(() => audio), null);
+  await page.evaluate(() => { notes = 0; });
+  await lights.nth(1).click();
+  assert.deepEqual(await page.evaluate(() => [audio, notes]), [null, 0]);
+  await page.click('#sound');
+  await page.waitForFunction(() => audio?.state === 'running');
+  await page.evaluate(() => {
+    window.first = audio;
+    Object.defineProperty(audio, 'state', { value: 'interrupted' });
+  });
+  await page.clock.runFor(1500);
+  for (let i = 2; i < 9; i++) await lights.nth(i).click();
   assert.equal(await page.textContent('#count'), '9');
+  assert(await page.evaluate(() => audio !== first && audio.state === 'running'), 'night sound did not come back');
   await lights.nth(0).click(); // already lit, so it isn't counted twice
   assert.equal(await page.textContent('#count'), '9');
   if (picture) await page.screenshot({ path: picture, fullPage: true });
