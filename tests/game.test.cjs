@@ -42,6 +42,7 @@ function checkQuestions() {
         const [min, max] = NUMBER_LEVELS[at];
         if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
       }
+      if (name === 'take' && (q.total - q.gone !== q.answer || q.gone < 1 || q.answer < 1 || q.total > MAX)) fail('answer');
       if (name === 'order') {
         const shown = q.cells.map((x, k) => (k === q.gap ? q.answer : x));
         const step = shown[1] - shown[0];
@@ -180,7 +181,7 @@ async function checkRecovery(page, lang) {
   await shot('home-new');
   await page.evaluate(checkQuestions);
 
-  const plan = { count: 0, find: 3, order: 2, more: 2, add: 6, pattern: 2, shapes: 2 };
+  const plan = { count: 0, find: 3, order: 2, more: 2, add: 6, take: 2, pattern: 2, shapes: 2 };
   for (const [game, misses] of Object.entries(plan)) {
     await page.click(`.game[data-game=${game}]`);
     assert.equal(await page.isVisible('#speak'), lang === 'en');
@@ -197,18 +198,34 @@ async function checkRecovery(page, lang) {
         assert.equal(answer, (/fewer|sedikit/.test(prompt) ? Math.min : Math.max)(...sizes));
         if (lang === 'ms') assert.match(prompt, /banyak/); // no voice, so never the hard-to-see question
       }
+      if (game === 'take') {
+        const [total, gone] = prompt.match(/\d+/g).map(Number);
+        assert.equal(total - gone, answer);
+        assert.equal(await page.locator('#picture .item').count(), total);
+        assert.equal(await page.locator('.leaving').count(), gone);
+        assert.equal(await page.locator('.gone').count(), 0); // everything is shown first
+        if (i === 9) {
+          await page.evaluate(() => { notes = 0; });
+          await page.clock.runFor(6000);
+          assert.equal(await page.locator('.gone').count(), gone);
+          assert(await page.evaluate(() => notes) >= gone);
+          await page.locator('.gone').first().click();
+          assert.equal(await page.locator('.item[data-n]').count(), 0); // what has gone can't be counted
+        }
+      }
       if (i < misses) {
         await page.evaluate(() => { said.length = 0; notes = 0; });
         await tap(false);
         const early = await page.textContent('#feedback');
         assert(early.length > 0);
+        if (game === 'take') assert.equal(await page.locator('.leaving:not(.gone)').count(), 0);
         await fits(`${game} missed`);
         await page.clock.runFor(20000);
         assert.equal(await page.evaluate(() => busy), false);
-        if (game === 'count' || game === 'add' || game === 'find') {
+        if (['count', 'add', 'take', 'find'].includes(game)) {
           const n = await page.locator('.item[data-n]').count();
-          if (game === 'add') assert.equal(n, answer);
-          assert.match(await page.textContent('#feedback'), new RegExp(`${n}$`));
+          if (game === 'add' || game === 'take') assert.equal(n, answer);
+          assert.match(await page.textContent('#feedback'), new RegExp(`\\b${n}\\b`));
           if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, n + 1), Array.from({ length: n }, (_, k) => `${k + 1}`));
         }
         if (game === 'more') assert.equal(await page.locator('.item:not([data-n])').count(), 0);
@@ -221,8 +238,8 @@ async function checkRecovery(page, lang) {
         if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
         if (game === 'shapes') assert(await page.isVisible('.model'));
         if (i === misses - 1) await shot(`${game}-explained`);
-      } else if ((game === 'count' || game === 'add') && i === 9) {
-        const things = page.locator('#picture .item');
+      } else if (['count', 'add', 'take'].includes(game) && i === 9) {
+        const things = page.locator('#picture .item:not(.leaving)');
         for (let k = 0; k < answer; k++) { await things.nth(k).click(); await things.nth(k).click(); }
         assert.equal(await things.last().getAttribute('data-n'), String(answer));
         await fits(`${game} touched`);
@@ -245,7 +262,7 @@ async function checkRecovery(page, lang) {
       await tap(true);
       if (game === 'order') assert.equal(await page.textContent('.cell.gap'), String(answer));
       if (i === 5 && (game === 'pattern' || game === 'order')) await shot(`${game}-right`);
-      await page.clock.runFor(2700);
+      await page.clock.runFor(await page.evaluate(() => GAMES[game].pause + 100));
     }
     assert.equal(await page.locator('#stars span:not(.off)').count(), 10 - misses >= 9 ? 3 : 10 - misses >= 6 ? 2 : 1);
     assert((await page.textContent('#tip')).length > 10);
@@ -323,7 +340,7 @@ async function checkRecovery(page, lang) {
   await page.reload();
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
   const best = await page.$$eval('.best', list => list.map(x => [...x.textContent].length));
-  assert.deepEqual(best, [3, 2, 2, 2, 1, 2, 2]);
+  assert.deepEqual(best, [3, 2, 2, 2, 1, 2, 2, 2]);
   await page.click('.game[data-game=pattern]');
   assert(await page.isVisible('.cell.gap'));
   await page.click('#home');
