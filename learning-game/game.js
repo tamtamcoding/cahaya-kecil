@@ -64,7 +64,7 @@ const PICTURES = ['🍎', '🍌', '🍍', '🍓', '🐥', '🐱', '🐟', '🐢'
 const PATTERN_PICTURES = ['🍎', '🍌', '🐟', '🐸', '🍇', '🐷', '⚽'];
 const ROUND = 10;
 const MAX = 10;
-const COUNT_DELAY = 850;
+const COUNT_DELAY = 1000; // long enough to finish saying each number
 const PATTERN_DELAY = 480;
 
 const $ = id => document.getElementById(id);
@@ -109,13 +109,52 @@ function stopTimers() {
 
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio = null;
+let audioMade = 0;
+let lastClock = null;
 
 function wakeAudio() {
   // Tells iPhones this is a game to listen to, so silent mode doesn't mute it.
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
-  audio ??= new AudioContextClass();
+  if (!audio) {
+    const fresh = audio = new AudioContextClass();
+    audioMade = performance.now();
+    lastClock = null;
+    // Speaking, calls and alarms can pause the notes, so ask for them back straight away.
+    fresh.onstatechange = () => {
+      if (fresh === audio && fresh.state !== 'running' && soundOn && !document.hidden) fresh.resume().catch(() => { });
+    };
+  }
   return audio.state === 'running' ? Promise.resolve() : audio.resume();
 }
+
+function dropAudio() {
+  const old = audio;
+  audio = null;
+  old?.close().catch(() => { });
+}
+
+// Phones sometimes leave sound paused or frozen for good, and asking it to resume does nothing.
+function audioIsStuck() {
+  const now = performance.now();
+  if (now - audioMade < 1000) return false; // still starting up
+  if (audio.state !== 'running') return true;
+  const frozen = lastClock && now - lastClock.at > 500 && audio.currentTime === lastClock.time;
+  lastClock = { at: now, time: audio.currentTime };
+  return Boolean(frozen);
+}
+
+// Browsers only allow new sound to start during a tap, so every tap checks it and replaces it if needed.
+document.addEventListener('click', () => {
+  if (!soundOn || !AudioContextClass) return;
+  if (audio && audioIsStuck()) dropAudio();
+  wakeAudio().catch(() => { });
+}, true);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  dropAudio();
+  hush();
+});
 
 // Bright wooden-bar notes. Each note is [pitch in Hz, start in seconds].
 // Phone speakers can barely play low notes, so everything stays above 500 Hz.
@@ -145,13 +184,6 @@ function schedule(notes, volume) {
   }
 }
 
-// Sound can stay stuck after a phone call or switching apps, so start fresh on the next tap.
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden || !audio) return;
-  audio.close().catch(() => { });
-  audio = null;
-});
-
 // One step up the scale for each number, so bigger numbers sound higher.
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 const sounds = {
@@ -171,11 +203,15 @@ const synth = window.speechSynthesis;
 const ODD_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
 const CLEAR_VOICES = /natural|google|enhanced|premium|samantha|karen|moira|daniel|amira/i;
 
+const badVoices = new Set(); // voices that failed while playing
+
 function voiceScore(voice) {
   let score = voice.default ? 1 : 0;
   if (CLEAR_VOICES.test(voice.name)) score += 2;
   if (ODD_VOICES.test(voice.name)) score -= 5;
-  if (!navigator.onLine && voice.localService === false) score -= 10;
+  // Internet voices can cut out part-way through a game, so prefer ones on the device.
+  if (voice.localService === false) score -= navigator.onLine ? 4 : 10;
+  if (badVoices.has(voice.name)) score -= 20;
   return score;
 }
 function findVoice() {
@@ -189,27 +225,54 @@ const mightSpeak = () => canSpeak() || (soundOn && Boolean(synth) && !synth.getV
 
 let speech = null; // kept here because some browsers stop talking if it is thrown away
 let speechTimer = 0;
+let speechCheck = 0;
+let reportsStart = false; // whether this browser tells us when it starts talking
 
 function say(text) {
-  clearTimeout(speechTimer);
+  hushTimers();
   if (!mightSpeak()) return;
+  if (synth.speaking || synth.pending) return restartSpeech(text, true);
+  speak(text, true);
+}
+
+// Many browsers drop words that are spoken at the same moment as others are stopped, so wait a little.
+function restartSpeech(text, canRetry) {
+  hushTimers();
+  synth.cancel();
+  speechTimer = setTimeout(() => speak(text, canRetry), 120);
+}
+
+function speak(text, canRetry) {
   const voice = findVoice();
-  speech = new SpeechSynthesisUtterance(text);
-  if (voice) speech.voice = voice;
-  speech.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
-  speech.rate = 0.85;
-  speech.volume = 1;
-  if (synth.speaking || synth.pending) {
-    // Many browsers drop words that are spoken at the same moment as others are stopped.
-    synth.cancel();
-    speechTimer = setTimeout(() => synth.speak(speech), 80);
-  } else {
-    synth.resume();
-    synth.speak(speech);
+  const words = speech = new SpeechSynthesisUtterance(text);
+  if (voice) words.voice = voice;
+  words.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
+  words.rate = 0.9;
+  words.volume = 1;
+  let started = false;
+  words.onstart = () => { started = reportsStart = true; };
+  words.onerror = event => {
+    if (words !== speech || ['interrupted', 'canceled', 'not-allowed'].includes(event.error)) return;
+    if (voice) badVoices.add(voice.name);
+    if (canRetry) restartSpeech(text, false);
+  };
+  synth.resume();
+  synth.speak(words);
+  // If the voice has jammed, clear it and try once more.
+  if (canRetry) {
+    speechCheck = setTimeout(() => {
+      if (words === speech && reportsStart && !started) restartSpeech(text, false);
+    }, 1500);
   }
 }
-function hush() {
+
+function hushTimers() {
   clearTimeout(speechTimer);
+  clearTimeout(speechCheck);
+}
+function hush() {
+  hushTimers();
+  speech = null;
   synth?.cancel();
 }
 
@@ -706,7 +769,9 @@ $('sound').addEventListener('click', () => {
   store.set('sound', soundOn ? 'on' : 'off');
   hush();
   drawText();
-  // Lets grown-ups check the sound straight away.
+  // Turning sound off and on starts everything fresh, and lets grown-ups check it straight away.
+  dropAudio();
+  badVoices.clear();
   sounds.start();
   say(TEXT[lang].title);
 });
