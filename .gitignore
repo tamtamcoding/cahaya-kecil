@@ -1,10 +1,9 @@
-# Only dashboard source, project seed, and setup notes are versioned.
-/*
-!/.gitignore
-!/README.txt
-!/dashboard.js
-!/index.html
-!/seed.json
-!/server.cjs
-!/style.css
-!/youtube-sync.cjs
+# Private files from the old dashboard. Never commit these: this repo is public.
+youtube-client.json
+youtube-token.dpapi
+youtube-sync.json
+data.json
+
+node_modules/
+.DS_Store
+Thumbs.db
