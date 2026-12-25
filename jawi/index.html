@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jawi dengan Kelip</title>
+  <meta name="description" content="First Jawi letters to see, hear, play with and trace, for ages 4 to 5.">
+  <meta name="theme-color" content="#121a40">
+  <link rel="icon" href="../learning-game/firefly.svg">
+  <link rel="apple-touch-icon" href="../learning-game/firefly-180.png">
+  <link rel="stylesheet" href="../english/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../learning-game/sound.js"></script>
+  <script defer src="../stories/art.js"></script>
+  <script defer src="letters.js"></script>
+  <script defer src="jawi.js"></script>
+</head>
+<body>
+  <header>
+    <button id="home" class="round"><span aria-hidden="true">🏠</span></button>
+    <button id="sound" class="round"><span aria-hidden="true"></span></button>
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button data-lang="en" aria-label="English">EN</button>
+      <button data-lang="ms" aria-label="Bahasa Melayu">BM</button>
+    </div>
+  </header>
+
+  <main>
+    <button id="needs-sound" hidden><span aria-hidden="true">🔔</span> <span data-text="needsSound"></span></button>
+
+    <section id="screen-menu">
+      <div class="hello"><span class="kelip" aria-hidden="true"></span><h1 tabindex="-1" data-text="title"></h1></div>
+      <div id="topics"></div>
+      <button id="dots" class="topic wide"><span class="pics jawi" dir="rtl" aria-hidden="true">ب ت ن</span><span><b data-text="dots"></b><small></small></span></button>
+    </section>
+
+    <section id="screen-learn" hidden>
+      <button id="card" lang="ms">
+        <span class="big-letter"><span id="card-letter" class="jawi" dir="rtl" lang="ms-Arab"></span><b id="card-name"></b></span>
+        <span class="example"><span id="card-pic" aria-hidden="true"></span><span id="card-word" class="jawi" dir="rtl" lang="ms-Arab"></span><span id="card-rumi"></span><i id="card-meaning" lang="en"></i></span>
+      </button>
+      <div id="words" dir="rtl"></div>
+      <div class="end-buttons">
+        <button id="start" class="big"><span aria-hidden="true">▶</span> <span data-text="play"></span></button>
+        <button id="write" class="big plain"><span aria-hidden="true">✍️</span> <span data-text="write"></span></button>
+      </div>
+    </section>
+
+    <section id="screen-play" hidden>
+      <div id="progress" role="img"></div>
+      <div class="ask"><h1 id="prompt" tabindex="-1" lang="ms"></h1><button id="speak" class="round"><span aria-hidden="true">🔊</span></button></div>
+      <p id="meaning" lang="en"></p>
+      <div id="picture" aria-hidden="true"></div>
+      <div id="answers"></div>
+      <p id="feedback" role="status" lang="ms"></p>
+    </section>
+
+    <section id="screen-write" hidden>
+      <div class="ask"><h1 id="write-name" tabindex="-1" lang="ms"></h1><button id="write-speak" class="round"><span aria-hidden="true">🔊</span></button></div>
+      <canvas id="pad" width="300" height="300" role="img"></canvas>
+      <div class="end-buttons">
+        <button id="wipe" class="round"><span aria-hidden="true">🧽</span></button>
+        <button id="write-next" class="big plain" data-text="next"></button>
+      </div>
+    </section>
+
+    <section id="screen-end" hidden>
+      <span class="kelip" aria-hidden="true"></span>
+      <div id="stars" role="img"></div>
+      <h1 id="end-title" tabindex="-1" data-text="done"></h1>
+      <div class="end-buttons">
+        <button id="again" class="big"><span aria-hidden="true">🔁</span> <span data-text="again"></span></button>
+        <button id="more" class="big plain" data-text="more"></button>
+      </div>
+      <p class="tip"><strong data-text="tipLabel"></strong><span id="tip"></span></p>
+    </section>
+  </main>
+</body>
+</html>
