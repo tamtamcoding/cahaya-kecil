@@ -4,7 +4,7 @@ A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight game
 
 | Game | Skill |
 |---|---|
-| Count / Kira | Counting up to 10 pictures |
+| Count / Kira | Counting up to 20 pictures |
 | Find / Cari | Matching a number to a group |
 | Order / Turutan | Number order, forwards and backwards |
 | More / Banding | Comparing two groups |
@@ -24,6 +24,7 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
 - **Mistakes are explained:** the game counts aloud, plays the pattern as notes, or names the shape, then lets the child answer again.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
+- **Up to 20:** the number games start small, reach 10 at level 4, then 15 and 20 at levels 5 and 6. Bigger groups are drawn as a full ten and the ones left over.
 - **Fresh questions:** each game remembers its last few questions and picks a new one that is least like them.
 - **Sound with a purpose:** short sounds only, no background music. The bell button turns all sound off.
 

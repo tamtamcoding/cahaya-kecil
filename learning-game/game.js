@@ -8,7 +8,7 @@ const TEXT = {
     count: 'Count', find: 'Find', order: 'Order', more: 'More', add: 'Add', take: 'Take away', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
     askTake: (n, gone) => `${n} take away ${gone}.\nHow many are left?`,
-    askGone: (n, left) => `There were ${n}. Now there are ${left}.\nHow many went away?`.replace('are 1.', 'is 1.'), went: n => `${n} went away`,
+    askGone: (n, left) => `There were ${n}, now ${left}.\nHow many went away?`, went: n => `${n} went away`,
     askBack: n => `Frog hops back ${n}.\nWhere does Frog land?`, askOn: n => `Frog hops forward ${n}.\nWhere does Frog land?`, landed: n => `Frog is on ${n}`, frog: 'Frog',
     askMore: 'Which has more?', askLess: 'Which has fewer?', askPattern: 'What comes next?',
     askOrder: 'Which number is missing?', askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
@@ -47,7 +47,7 @@ const TEXT = {
     count: 'Kira', find: 'Cari', order: 'Turutan', more: 'Banding', add: 'Tambah', take: 'Tolak', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
     askTake: (n, gone) => `${n} tolak ${gone}.\nTinggal berapa?`,
-    askGone: (n, left) => `Tadi ada ${n}. Sekarang ada ${left}.\nBerapa yang hilang?`, went: n => `${n} yang hilang`,
+    askGone: (n, left) => `Tadi ada ${n}, sekarang ${left}.\nBerapa yang hilang?`, went: n => `${n} yang hilang`,
     askBack: n => `Katak lompat ${n} ke belakang.\nKatak di nombor berapa?`, askOn: n => `Katak lompat ${n} ke depan.\nKatak di nombor berapa?`, landed: n => `Katak di nombor ${n}`, frog: 'Katak',
     askMore: 'Mana lebih banyak?', askLess: 'Mana lebih sedikit?', askPattern: 'Apa seterusnya?',
     askOrder: 'Nombor mana yang hilang?', askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
@@ -89,7 +89,8 @@ const PICTURES = ['🍎', '🍌', '🍍', '🍓', '🐥', '🐱', '🐟', '🐢'
 // Easy to tell apart, in colour and in outline.
 const PATTERN_PICTURES = ['🍎', '🍌', '🐟', '🐸', '🍇', '🐷', '⚽'];
 const ROUND = 10;
-const MAX = 10;
+const MAX = 20;
+const BIG = 4; // from this level on, numbers go past 10
 const COUNT_DELAY = 1000; // long enough to finish saying each number
 const PATTERN_DELAY = 480;
 const LEAVE_DELAY = 600;
@@ -157,7 +158,7 @@ function tendNight() {
 document.addEventListener('click', tendNight);
 
 const sounds = {
-  count: n => play([[SCALE[n - 1], 0]]),
+  count: n => play([[SCALE[(n - 1) % SCALE.length], 0]]), // 11 starts the scale again, like a new ten
   start: () => play([[784, 0], [1047, 0.12]]),
   right: () => play([[1047, 0], [1319, 0.1], [1568, 0.2]]),
   wrong: () => play([[659, 0], [587, 0.16]], 0.3),
@@ -181,34 +182,52 @@ function shuffle(list) {
 }
 
 // The right answer plus two different numbers close to it.
-function numberChoices(answer) {
+function numberChoices(answer, at = 0) {
   const near = [];
-  for (let n = Math.max(1, answer - 3); n <= Math.min(MAX, answer + 3); n++) if (n !== answer) near.push(n);
+  for (let n = Math.max(1, answer - 3); n <= Math.min(at >= BIG ? MAX : 10, answer + 3); n++) if (n !== answer) near.push(n);
   return shuffle([answer, ...shuffle(near).slice(0, 2)]);
 }
 
 // Smallest and biggest answer at each level.
-const NUMBER_LEVELS = [[1, 3], [2, 5], [3, 7], [5, 10]];
-const LEVELS = NUMBER_LEVELS.length;
+const NUMBER_LEVELS = [[1, 3], [2, 5], [3, 7], [5, 10], [8, 15], [11, 20]];
+// Shapes and patterns have fewer levels than the number games.
+const topLevel = name => (GAMES[name].levels ?? NUMBER_LEVELS.length) - 1;
 
 function makeNumber(at) {
   const answer = random(...NUMBER_LEVELS[at]);
-  return { key: answer, parts: [answer], answer, choices: numberChoices(answer) };
+  return { key: answer, parts: [answer], answer, choices: numberChoices(answer, at) };
 }
 
-const SUM_LEVELS = [[2, 4], [2, 5], [3, 7], [5, 10]];
+// The total, and the two parts. The frog can start further along but never hops more than 5.
+const SUM_LEVELS = [
+  { total: [2, 4], first: [1, 5], next: [1, 5] },
+  { total: [2, 5], first: [1, 5], next: [1, 5] },
+  { total: [3, 7], first: [1, 5], next: [1, 5] },
+  { total: [5, 10], first: [1, 5], next: [1, 5] },
+  { total: [8, 15], first: [5, 10], next: [1, 5] },
+  { total: [11, 20], first: [6, 10], next: [2, 10], hop: { first: [8, 18], next: [2, 5] } },
+];
 function makeSum(at) {
-  const [min, max] = SUM_LEVELS[at];
-  const sums = [];
-  for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) if (a + b >= min && a + b <= max) sums.push([a, b]);
-  const parts = pick(sums);
-  const answer = parts[0] + parts[1];
   // Half are groups to count, and half are a frog hopping forward along the numbers.
   const kind = pick(['groups', 'hop']);
+  const { total: [min, max], ...groups } = SUM_LEVELS[at];
+  const { first, next } = (kind === 'hop' && groups.hop) || groups;
+  const sums = [];
+  for (let a = first[0]; a <= first[1]; a++) for (let b = next[0]; b <= next[1]; b++) if (a + b >= min && a + b <= max) sums.push([a, b]);
+  const parts = pick(sums);
+  const answer = parts[0] + parts[1];
   return {
-    kind, key: kind + parts.join('+'), marks: [kind, parts.join('+'), `answer:${answer}`], parts, answer, choices: numberChoices(answer),
-    hop: { from: parts[0], by: parts[1], step: 1, max: Math.max(5, max) }, sum: [parts[0], '+', parts[1], '=', '?'],
+    kind, key: kind + parts.join('+'), marks: [kind, parts.join('+'), `answer:${answer}`], parts, answer, choices: numberChoices(answer, at),
+    hop: { from: parts[0], by: parts[1], step: 1, ...pads(parts[0], answer, Math.max(5, max)) }, sum: [parts[0], '+', parts[1], '=', '?'],
   };
+}
+
+// Which lily pads to show: all of them up to 10, or ten in a row around the hop.
+function pads(from, to, max) {
+  if (max <= 10) return { min: 1, max };
+  const [low, high] = [Math.min(from, to), Math.max(from, to)];
+  const min = random(Math.max(1, high - 9), Math.min(low, max - 9));
+  return { min, max: min + 9 };
 }
 
 // How many to start with, and how many leave. Something is always left to count.
@@ -217,6 +236,8 @@ const TAKE_LEVELS = [
   { start: [3, 5], gone: [1, 2] },
   { start: [4, 7], gone: [1, 3] },
   { start: [6, 10], gone: [2, 5] },
+  { start: [11, 15], gone: [1, 5] },
+  { start: [13, 20], gone: [2, 6] },
 ];
 function makeTake(at) {
   const { start: from, gone: leave } = TAKE_LEVELS[at];
@@ -227,8 +248,8 @@ function makeTake(at) {
   const kind = pick(at >= 2 ? ['leave', 'hop', 'missing'] : ['leave', 'hop']);
   const answer = kind === 'missing' ? gone : left;
   return {
-    kind, key: `${kind}${total}-${gone}`, marks: [kind, `${total}-${gone}`, `answer:${answer}`], total, gone, left, answer, choices: numberChoices(answer),
-    hop: { from: total, by: gone, step: -1, max: from[1] }, sum: kind === 'missing' ? [total, '−', '?', '=', left] : [total, '−', gone, '=', '?'],
+    kind, key: `${kind}${total}-${gone}`, marks: [kind, `${total}-${gone}`, `answer:${answer}`], total, gone, left, answer, choices: numberChoices(answer, at),
+    hop: { from: total, by: gone, step: -1, ...pads(total, left, from[1]) }, sum: kind === 'missing' ? [total, '−', '?', '=', left] : [total, '−', gone, '=', '?'],
   };
 }
 
@@ -238,14 +259,16 @@ const ORDER_LEVELS = [
   { max: 10, length: 4 },
   { max: 10, length: 5, inside: true },
   { max: 10, length: 5, inside: true, first: true, backwards: true },
+  { min: 6, max: 15, length: 5, inside: true, first: true },
+  { min: 9, max: 20, length: 5, inside: true, first: true, backwards: true },
 ];
 function makeOrder(at) {
-  const { max, length, inside, first, backwards } = ORDER_LEVELS[at];
-  const from = random(1, max - length + 1);
+  const { min = 1, max, length, inside, first, backwards } = ORDER_LEVELS[at];
+  const from = random(min, max - length + 1);
   const cells = Array.from({ length }, (_, i) => from + i);
   if (backwards && Math.random() < 0.4) cells.reverse();
   const gap = inside ? random(first ? 0 : 1, length - 1) : length - 1;
-  return { key: `${cells}/${gap}`, cells, gap, from, answer: cells[gap], choices: numberChoices(cells[gap]) };
+  return { key: `${cells}/${gap}`, cells, gap, from, answer: cells[gap], choices: numberChoices(cells[gap], at) };
 }
 
 // Groups get closer in size, which makes them harder to tell apart by eye.
@@ -254,6 +277,8 @@ const COMPARE_LEVELS = [
   { min: 1, max: 8, gap: [2, 3] },
   { min: 2, max: 9, gap: [1, 2] },
   { min: 4, max: 10, gap: [1, 1] },
+  { min: 7, max: 15, gap: [3, 5] },
+  { min: 10, max: 20, gap: [2, 4] },
 ];
 function makeCompare(at) {
   const { min, max, gap } = COMPARE_LEVELS[at];
@@ -380,7 +405,14 @@ function el(tag, className, text) {
   return node;
 }
 
+// More than ten are drawn as a full ten and the ones left over.
 function items(picture, n, perRow = 5, tag = 'span') {
+  if (n > 10) {
+    const both = el('span', 'tens');
+    both.append(items(picture, 10, 5, tag), items(picture, n - 10, 5, tag));
+    both.lastChild.style.setProperty('--cols', 5);
+    return both;
+  }
   const box = el('span', 'items');
   box.style.setProperty('--cols', Math.min(n, perRow));
   for (let i = 0; i < n; i++) box.append(el(tag, 'item', picture));
@@ -421,10 +453,13 @@ function drawCorners(q, picture) {
 
 function drawGroups(q, picture, perRow) {
   q.parts.forEach((n, i) => {
-    if (i) picture.append(el('span', 'plus', '+'));
     const panel = el('div', 'panel');
     panel.append(items(q.picture, n, perRow, 'button'));
-    picture.append(panel);
+    if (!i) return picture.append(panel);
+    // The plus sign stays beside the second group, even when that goes on a new line.
+    const joined = el('div', 'joined');
+    joined.append(el('span', 'plus', '+'), panel);
+    picture.append(joined);
   });
   picture.querySelectorAll('.item').forEach(item => item.addEventListener('click', () => touchCount(item)));
 }
@@ -448,8 +483,8 @@ function drawHop(q, picture) {
   hops = 0;
   const pond = el('div', 'panel pond');
   const track = el('div', 'track');
-  track.style.setProperty('--cells', q.hop.max);
-  for (let n = 1; n <= q.hop.max; n++) track.append(el('span', 'pad', String(n)));
+  track.style.setProperty('--cells', q.hop.max - q.hop.min + 1);
+  for (let n = q.hop.min; n <= q.hop.max; n++) track.append(el('span', 'pad', String(n)));
   const frog = el('button', 'frog', '🐸');
   frog.addEventListener('click', () => {
     if (busy || hops >= q.hop.by) return;
@@ -464,12 +499,12 @@ function drawHop(q, picture) {
   placeFrog();
 }
 function placeFrog() {
-  const { from, step, by, max } = question.hop;
+  const { from, step, by, min, max } = question.hop;
   const at = from + step * hops;
   const frog = document.querySelector('.frog');
-  frog.style.left = ((at - 0.5) / max) * 100 + '%';
+  frog.style.left = ((at - min + 0.5) / (max - min + 1)) * 100 + '%';
   frog.classList.toggle('ready', hops < by);
-  all('.pad').forEach((pad, i) => pad.classList.toggle('here', i + 1 === at));
+  all('.pad').forEach((pad, i) => pad.classList.toggle('here', i + min === at));
 }
 function hopOnce() {
   hops++;
@@ -608,7 +643,7 @@ const GAMES = {
     layout: 'pair', pause: 2600, make: makeCompare,
     prompt: (t, q) => (q.less ? t.askLess : t.askMore),
     draw() {},
-    choice: (q, n) => items(q.picture, n, 2),
+    choice: (q, n) => items(q.picture, n, level >= BIG ? 5 : 2),
     right: q => [q.less ? 'isLess' : 'isMore', q.answer, q.choices.find(n => n !== q.answer)],
     explain(q, button) {
       setFeedback('letsCount');
@@ -624,7 +659,7 @@ const GAMES = {
     layout: 'numbers', pause: 2600, make: makeSum,
     prompt: (t, q) => (q.kind === 'hop' ? t.askOn(q.hop.by) : t.askAdd),
     draw(q, picture) {
-      if (q.kind === 'hop') drawHop(q, picture); else drawGroups(q, picture, 2);
+      if (q.kind === 'hop') drawHop(q, picture); else drawGroups(q, picture, level >= BIG ? 5 : 2);
       drawSum(q, picture);
     },
     choice: (q, n) => String(n),
@@ -667,7 +702,7 @@ const GAMES = {
     explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures(q.kind === 'missing' ? '.leaving' : undefined)),
   },
   pattern: {
-    layout: 'pictures', pause: 1900, make: makePattern,
+    levels: PATTERNS.length, layout: 'pictures', pause: 1900, make: makePattern,
     prompt: (t, q) => (q.inside ? t.askGap : t.askPattern),
     draw: (q, picture) => drawRow(q, picture, kind => q.kinds[kind], sounds.pattern),
     choice: (q, kind) => q.kinds[kind],
@@ -677,7 +712,7 @@ const GAMES = {
     explain: q => explainRow(q, PATTERN_DELAY, sounds.pattern),
   },
   shapes: {
-    layout: 'shapes', pause: 1700, make: makeShape,
+    levels: SHAPE_LEVELS.length, layout: 'shapes', pause: 1700, make: makeShape,
     prompt: (t, q) => (q.kind === 'corners' ? t.askCorners : q.kind === 'thing' ? t.askThing(q.answer) : t.askShape(q.answer)),
     // At first, or without a voice, an outline shows what to look for.
     draw(q, picture) {
@@ -717,8 +752,8 @@ function makeQuestion(name, at, picture, before = []) {
 const remember = (before, q) => [...before, q.marks].slice(-REMEMBER);
 
 // Three right in a row makes it harder. Two misses in a row makes it easier.
-function nextLevel(at, run) {
-  if (run >= 3) return Math.min(LEVELS - 1, at + 1);
+function nextLevel(at, run, top) {
+  if (run >= 3) return Math.min(top, at + 1);
   if (run <= -2) return Math.max(0, at - 1);
   return at;
 }
@@ -727,7 +762,7 @@ function nextLevel(at, run) {
 const progress = {};
 function progressIn(name) {
   progress[name] ??= {
-    level: savedNumber('level:' + name, LEVELS - 1),
+    level: savedNumber('level:' + name, topLevel(name)),
     streak: Math.min(2, Math.max(-1, Number(store.get('streak:' + name)) || 0)),
   };
   return progress[name];
@@ -740,8 +775,10 @@ function saveProgress() {
 
 // Every game once, starting with one the child is good at. The two they find hardest come early,
 // then again at the end.
+// How far through its levels a game is, from 0 to 1.
+const mastery = name => progressIn(name).level / topLevel(name);
 function makeMix() {
-  const names = shuffle(Object.keys(GAMES)).sort((a, b) => progressIn(a).level - progressIn(b).level);
+  const names = shuffle(Object.keys(GAMES)).sort((a, b) => mastery(a) - mastery(b));
   const hardest = names.slice(0, 2);
   const best = names.at(-1);
   const early = shuffle([...hardest, names[2]]);
@@ -828,6 +865,7 @@ function drawQuestion() {
     el('i', i < index ? 'done' : i === index ? 'now' : '')));
 
   $('picture').className = game;
+  $('screen-play').classList.toggle('many', level >= BIG);
   $('picture').replaceChildren();
   rules.draw(q, $('picture'));
 
@@ -884,7 +922,18 @@ function countAloud(groups, done) {
   groups.flat().forEach(item => delete item.dataset.n);
   let at = COUNT_DELAY * 1.4;
   for (const group of groups) {
+    // A full ten is counted in one go, then the rest one by one: 10, 11, 12.
+    const ten = group.length > 10 ? 10 : 0;
+    if (ten) {
+      later(() => {
+        group.slice(0, ten).forEach((item, i) => { item.dataset.n = i + 1; });
+        sounds.count(ten);
+        say(String(ten));
+      }, at);
+      at += COUNT_DELAY * 1.3;
+    }
     group.forEach((item, i) => {
+      if (i < ten) return;
       later(() => {
         mark(item, i + 1);
         say(String(i + 1));
@@ -915,7 +964,7 @@ function answer(button, value) {
   busy = true;
   if (!missed) firstTry++;
   streak = missed ? Math.min(streak, 0) - 1 : Math.max(streak, 0) + 1;
-  const adjusted = nextLevel(level, streak);
+  const adjusted = nextLevel(level, streak, topLevel(game));
   if (adjusted !== level) {
     level = adjusted;
     streak = 0;

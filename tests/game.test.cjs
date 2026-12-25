@@ -11,10 +11,12 @@ const other = lang === 'en' ? 'ms' : 'en';
 // Runs inside the page: thousands of random questions, checked without trusting the game's own answer.
 function checkQuestions() {
   const sidesOk = { rectangle: ['square'], oval: ['circle'] };
-  for (const name of Object.keys(GAMES)) for (let at = 0; at < LEVELS; at++) {
+  for (const name of Object.keys(GAMES)) for (let at = 0; at <= topLevel(name); at++) {
     let before = [];
     let last;
     const seen = {};
+    const most = at < 4 ? 10 : 20;
+    let biggest = 0;
     const places = new Set();
     for (let i = 0; i < 1500; i++) {
       const q = makeQuestion(name, at, 'x', before);
@@ -26,7 +28,7 @@ function checkQuestions() {
       if (q.choices.length !== n || new Set(q.choices).size !== n) fail('choices');
       if (!q.choices.includes(q.answer)) fail('no answer');
       if (name === 'count' || name === 'find' || name === 'add') {
-        const [min, max] = (name === 'add' ? SUM_LEVELS : NUMBER_LEVELS)[at];
+        const [min, max] = name === 'add' ? SUM_LEVELS[at].total : NUMBER_LEVELS[at];
         if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
       }
       if (name === 'take' && (q.total - q.gone !== q.left || q.answer !== (q.kind === 'missing' ? q.gone : q.left) || q.gone < 1 || q.left < 1 || q.total > MAX)) fail('answer');
@@ -35,7 +37,7 @@ function checkQuestions() {
         const [a, sign, b, , c] = q.sum.map(x => (x === '?' ? q.answer : x));
         if (q.sum.filter(x => x === '?').length !== 1 || (sign === '+' ? a + b : a - b) !== c) fail('sum');
         const lands = q.hop.from + q.hop.step * q.hop.by;
-        if (q.kind === 'hop' && (lands !== q.answer || Math.max(lands, q.hop.from) > q.hop.max || lands < 1)) fail('hop');
+        if (q.kind === 'hop' && (lands !== q.answer || Math.max(lands, q.hop.from) > q.hop.max || Math.min(lands, q.hop.from) < q.hop.min || q.hop.min < 1 || q.hop.max > most || q.hop.max - q.hop.min > 9)) fail('hop');
       }
       if (name === 'order') {
         const shown = q.cells.map((x, k) => (k === q.gap ? q.answer : x));
@@ -44,7 +46,8 @@ function checkQuestions() {
         if (at < 3 && step !== 1) fail('backwards too early');
         if (at < 2 && q.gap !== q.cells.length - 1) fail('gap too early');
       }
-      if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > MAX)) fail('range');
+      if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > most)) fail('range');
+      if (name !== 'pattern' && name !== 'shapes') biggest = Math.max(biggest, name === 'take' ? q.total : q.answer);
       if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
       if (q.kind && name !== 'shapes') seen[q.kind] = (seen[q.kind] || 0) + 1;
       if (name === 'shapes') {
@@ -64,6 +67,7 @@ function checkQuestions() {
         places.add(q.answer);
       }
     }
+    if (at === 5 && biggest !== 20) throw Error(`${name} never reaches 20`);
     // Every kind of shape question comes up about as often as the others.
     if (name === 'shapes' && (Object.keys(seen).length !== (at ? 3 : 2) || Math.min(...Object.values(seen)) < 1500 / (at ? 3 : 2) * 0.8)) throw Error('shapes kinds ' + JSON.stringify(seen));
     if ((name === 'take' || name === 'add') && (Object.keys(seen).length !== (name === 'take' && at >= 2 ? 3 : 2) || Math.min(...Object.values(seen)) < 300)) throw Error(name + ' kinds ' + JSON.stringify(seen));
@@ -406,9 +410,9 @@ async function checkHomePage(page, context, picture) {
       const names = Object.keys(GAMES);
       const twice = names.filter(x => count(x) === 2);
       const once = names.filter(x => count(x) === 1);
-      const worst = Math.max(...twice.map(x => progressIn(x).level));
+      const worst = Math.max(...twice.map(mastery));
       if (list.length !== ROUND || twice.length !== 2 || once.length !== names.length - 2) throw Error('mix ' + list);
-      if (once.some(x => progressIn(x).level < worst)) throw Error('wrong games repeated ' + list);
+      if (once.some(x => mastery(x) < worst)) throw Error('wrong games repeated ' + list);
       if (list.some((x, k) => x === list[k - 1])) throw Error('same game twice in a row ' + list);
     }
   });
@@ -436,6 +440,39 @@ async function checkHomePage(page, context, picture) {
   assert.equal(await page.textContent('#tip'), await page.evaluate(([l, g]) => TEXT[l].tip[g], [lang, played[4]]));
   await page.click('#again');
   assert.equal(await page.evaluate(() => mode), 'mix');
+  await page.click('#home');
+
+  // Numbers past 10: everything fits, and a full ten is counted in one go.
+  for (const game of ['count', 'find', 'order', 'more', 'add', 'take']) for (const at of [4, 5]) {
+    const kinds = new Set();
+    for (let i = 0; i < 12; i++) {
+      await page.evaluate(([g, at, big]) => {
+        progress[g] = { level: at, streak: 0 };
+        // Every other question is one of the biggest, which needs the most room.
+        const size = q => q.total ?? Math.max(...q.choices);
+        do start(g); while (big && size(question) < 18);
+      }, [game, at, at === 5 && i % 2]);
+      const { kind = '', answer, total, parts } = await page.evaluate(() => question);
+      await fits(`${game} ${kind} level ${at}`);
+      if (at === 5 && !kinds.has(kind)) await shot(`big-${game}${kind}`);
+      kinds.add(kind);
+      if (kind === 'hop') assert.equal(await page.locator('.pad').count(), 10);
+      if (kind === 'leave' || kind === 'missing') assert.equal(await page.locator('#picture .item').count(), total);
+      if (kind === 'groups') assert.equal(await page.locator('#picture .item').count(), parts[0] + parts[1]);
+      if (game === 'count' && i === 0) {
+        assert.equal(await page.locator('#picture .item').count(), answer);
+        await page.evaluate(() => { said.length = 0; });
+        await tap(false);
+        await page.clock.runFor(20000);
+        assert.equal(await page.locator('.item[data-n]').count(), answer);
+        assert.match(await page.textContent('#feedback'), new RegExp(`\\b${answer}\\b`));
+        const from = answer > 10 ? 10 : 1;
+        if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, answer - from + 2), Array.from({ length: answer - from + 1 }, (_, k) => `${from + k}`));
+        await fits(`${game} level ${at} explained`);
+      }
+    }
+  }
+  await page.evaluate(() => { for (const g of Object.keys(GAMES)) progress[g] = { level: 1, streak: 0 }; });
   await page.click('#home');
 
   // Answering while the game is still explaining stops the explanation.
