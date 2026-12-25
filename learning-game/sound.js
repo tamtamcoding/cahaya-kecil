@@ -1,6 +1,6 @@
 'use strict';
 // Notes and voice, shared by the games and the stories.
-// The page that uses this keeps two settings: soundOn, and lang ('en' or 'ms').
+// The page that uses this keeps two settings: soundOn, and lang ('en', 'ms', 'zh' or 'hi').
 
 /* ---------- Sounds, made in the browser so there are no files to load ---------- */
 
@@ -103,7 +103,8 @@ function voiceScore(voice) {
   return score;
 }
 function findVoice() {
-  const speaking = code => synth?.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === code) || [];
+  // Cantonese voices are listed as Chinese too, but would read the Mandarin words wrongly.
+  const speaking = code => synth?.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === code && !/[-_](hk|mo)\b/i.test(v.lang)) || [];
   let voices = speaking(lang);
   // A page can name a second language that sounds close enough, for devices without the first.
   if (!voices.length && typeof spareLang === 'string') voices = speaking(spareLang);
@@ -147,7 +148,7 @@ function speak(text, canRetry) {
   const all = speech = parts.map((part, i) => {
     const words = new SpeechSynthesisUtterance(part.text);
     if (voice) words.voice = voice;
-    words.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
+    words.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY', zh: 'zh-CN', hi: 'hi-IN' }[lang];
     words.rate = part.rate ?? 0.9;
     words.pitch = part.pitch ?? 1;
     words.volume = 1;
