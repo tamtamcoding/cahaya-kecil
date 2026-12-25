@@ -1,6 +1,7 @@
 'use strict';
-// Saves a section for use without internet. Used by the stories and the English section.
-// Always tries the internet first, so updates show up straight away.
+// Saves a section on the device, for the games, stories and languages.
+// The saved copy opens straight away, even on a weak signal. A newer one is fetched quietly
+// afterwards and is there the next time the section is opened.
 function saveOffline(CACHE, FILES) {
   const WANTED = new Set(FILES.map(file => new URL(file, self.registration.scope).href));
 
@@ -11,22 +12,20 @@ function saveOffline(CACHE, FILES) {
   });
   self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
+  // All the files or none, so that old and new ones are never mixed.
+  async function refresh() {
+    await new Promise(done => setTimeout(done, 1500)); // lets the page open first
+    const fresh = await Promise.all([...WANTED].map(async address => [address, await fetch(address, { cache: 'no-cache' })]));
+    if (!fresh.every(([, response]) => response.ok)) return;
+    const cache = await caches.open(CACHE);
+    await Promise.all(fresh.map(([address, response]) => cache.put(address, response)));
+  }
+
   self.addEventListener('fetch', event => {
     const { request } = event;
     const address = request.url.split(/[?#]/)[0];
     if (request.method !== 'GET' || !WANTED.has(address)) return;
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const saved = await cache.match(address);
-      try {
-        // With a saved copy ready, don't leave a child waiting on a weak signal.
-        const response = await fetch(request.url, { cache: 'no-cache', signal: saved ? AbortSignal.timeout(4000) : undefined });
-        if (response.ok) await cache.put(address, response.clone());
-        return response;
-      } catch (error) {
-        if (saved) return saved;
-        throw error;
-      }
-    })());
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(address)).then(saved => saved || fetch(request)));
+    if (request.mode === 'navigate') event.waitUntil(refresh().catch(() => { /* no internet, so keep the saved copy */ }));
   });
 }

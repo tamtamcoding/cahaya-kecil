@@ -589,7 +589,7 @@ const touchNumber = n => {
    settle:  finishes any movement when the child answers early
    right:   what to say after the right answer
    explain: shows the child why an answer was wrong
-   pause:   how long to celebrate before the next question */
+   pause:   the least time to celebrate before the next question */
 
 const totalWords = () => (game !== 'take' ? 'total' : question.kind === 'missing' ? 'went' : 'remain');
 const countPictures = (which = '.item:not(.leaving)') => {
@@ -604,7 +604,7 @@ const countPictures = (which = '.item:not(.leaving)') => {
 
 const GAMES = {
   count: {
-    layout: 'numbers', pause: 1700, make: makeNumber,
+    layout: 'numbers', pause: 1400, make: makeNumber,
     prompt: t => t.askCount,
     draw: (q, picture) => drawGroups(q, picture, 5),
     choice: (q, n) => String(n),
@@ -612,7 +612,7 @@ const GAMES = {
     explain: () => countPictures(),
   },
   find: {
-    layout: 'groups', pause: 1700, make: makeNumber,
+    layout: 'groups', pause: 1400, make: makeNumber,
     prompt: (t, q) => t.askFind(q.answer),
     draw: (q, picture) => picture.append(el('div', 'big-number', q.answer)),
     choice: (q, n) => items(q.picture, n),
@@ -627,7 +627,7 @@ const GAMES = {
     },
   },
   order: {
-    layout: 'numbers', pause: 1900, make: makeOrder,
+    layout: 'numbers', pause: 1500, make: makeOrder,
     prompt: t => t.askOrder,
     draw(q, picture) {
       drawRow(q, picture, String, touchNumber);
@@ -640,7 +640,7 @@ const GAMES = {
     explain: q => explainRow(q, COUNT_DELAY, touchNumber),
   },
   more: {
-    layout: 'pair', pause: 2600, make: makeCompare,
+    layout: 'pair', pause: 2200, make: makeCompare,
     prompt: (t, q) => (q.less ? t.askLess : t.askMore),
     draw() {},
     choice: (q, n) => items(q.picture, n, level >= BIG ? 5 : 2),
@@ -656,7 +656,7 @@ const GAMES = {
     },
   },
   add: {
-    layout: 'numbers', pause: 2600, make: makeSum,
+    layout: 'numbers', pause: 2000, make: makeSum,
     prompt: (t, q) => (q.kind === 'hop' ? t.askOn(q.hop.by) : t.askAdd),
     draw(q, picture) {
       if (q.kind === 'hop') drawHop(q, picture); else drawGroups(q, picture, level >= BIG ? 5 : 2);
@@ -668,7 +668,7 @@ const GAMES = {
     explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures()),
   },
   take: {
-    layout: 'numbers', pause: 2800, make: makeTake,
+    layout: 'numbers', pause: 2200, make: makeTake,
     prompt: (t, q) => (q.kind === 'hop' ? t.askBack(q.gone) : q.kind === 'missing' ? t.askGone(q.total, q.left) : t.askTake(q.total, q.gone)),
     // Everything is shown first, then some pictures leave one by one as the notes step down.
     draw(q, picture) {
@@ -976,7 +976,7 @@ function answer(button, value) {
   setFeedback(...rules.right(question));
   sounds.right();
   say(feedbackText());
-  later(next, rules.pause);
+  whenQuiet(next, rules.pause, later);
 }
 
 function next() {

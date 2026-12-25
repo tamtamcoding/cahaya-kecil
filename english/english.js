@@ -222,7 +222,7 @@ const ask = () => say([{ text: promptText(), rate: SLOW }]);
 function respond(text, repeat) {
   $('feedback').textContent = text;
   hush();
-  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 450);
+  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 300);
 }
 
 function answer(button, name) {
@@ -250,7 +250,7 @@ function answer(button, name) {
   const truth = t.tell(wordOf(question.kind === 'is' ? question.shows : name));
   respond(question.kind === 'is' && name === 'no' ? `No! ${truth}` : `Yes! ${truth}`, false);
   if (helper === 'ms') $('feedback').append(make('small', '', `= ${wordOf(question.kind === 'is' ? question.shows : name)[1]}`));
-  nextTimer = setTimeout(next, 2800);
+  whenQuiet(next, 1700, (what, wait) => { nextTimer = setTimeout(what, wait); });
 }
 
 function next() {

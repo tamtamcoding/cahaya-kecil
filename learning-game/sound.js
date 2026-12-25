@@ -120,6 +120,7 @@ let speechTimer = 0;
 let speechCheck = 0;
 let quietUntil = 0; // when it is safe to speak again after stopping
 let reportsStart = false; // whether this browser tells us when it starts talking
+let talk = null; // when the latest words were asked for, and whether they have started and ended
 
 // What to say is some words, or a list of parts that can each have their own pitch, speed and
 // things to do when the part starts, reaches a word, or ends.
@@ -145,6 +146,7 @@ function speak(text, canRetry) {
   const voice = findVoice();
   const parts = Array.isArray(text) ? text : [{ text }];
   let started = false;
+  const thisTalk = talk = { asked: performance.now(), started: false, ended: false };
   const all = speech = parts.map((part, i) => {
     const words = new SpeechSynthesisUtterance(part.text);
     if (voice) words.voice = voice;
@@ -153,11 +155,14 @@ function speak(text, canRetry) {
     words.pitch = part.pitch ?? 1;
     words.volume = 1;
     words.onstart = () => {
-      started = reportsStart = true;
+      started = thisTalk.started = reportsStart = true;
       if (all === speech) part.onstart?.();
     };
     words.onboundary = event => { if (all === speech && event.name !== 'sentence') part.onword?.(event.charIndex); };
-    words.onend = () => { if (all === speech) part.onend?.(); };
+    words.onend = () => {
+      if (i === parts.length - 1) thisTalk.ended = true;
+      if (all === speech) part.onend?.();
+    };
     words.onerror = event => {
       if (all !== speech || ['interrupted', 'canceled', 'not-allowed'].includes(event.error)) return;
       if (voice) badVoices.add(voice.name);
@@ -173,6 +178,24 @@ function speak(text, canRetry) {
       if (all === speech && reportsStart && !started) restartSpeech(text, false);
     }, 1500);
   }
+}
+
+// True while words are being said, or are just about to be.
+const isTalking = () => Boolean(speech && talk && !talk.ended && (talk.started || (reportsStart && performance.now() - talk.asked < 2500)));
+
+// Moves on once the voice has finished its sentence, so it is never cut off and nobody waits in silence.
+// `wait` is how the page keeps its timers, so that leaving the screen stops this one too.
+function whenQuiet(what, least, wait = setTimeout) {
+  const latest = performance.now() + 9000;
+  let heard = false;
+  const check = () => {
+    if (isTalking() && performance.now() < latest) {
+      heard = true;
+      return wait(check, 80);
+    }
+    if (heard) wait(what, 250); else what();
+  };
+  wait(check, least);
 }
 
 function hushTimers() {
