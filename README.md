@@ -51,7 +51,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/speed.test.cjs` checks that saved sections open at once and the next question comes quickly after an answer. `node tests/tapping.test.cjs` taps very fast at random in every section, looking for errors and dead ends. `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/speed.test.cjs` checks that saved sections open at once and the next question comes quickly after an answer. `node tests/tapping.test.cjs` taps very fast at random in every section, looking for errors and dead ends. `node tests/speaking.test.cjs` listens to every line in every section, with a quick, a slow and a very slow pretend voice: each line must be said to the end, match the screen, and not be covered by a sound effect. `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 

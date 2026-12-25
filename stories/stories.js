@@ -76,7 +76,7 @@ function whoosh() {
     tone.frequency.linearRampToValueAtTime(1500, audio.currentTime + long * 0.5);
     tone.frequency.linearRampToValueAtTime(450, audio.currentTime + long);
     const volume = audio.createGain();
-    volume.gain.value = 0.5;
+    volume.gain.value = narrate ? 0.12 : 0.5; // soft enough to hear the words over it
     wind.connect(tone).connect(volume).connect(audio.destination);
     wind.start();
   }).catch(() => { });

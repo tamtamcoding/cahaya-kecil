@@ -877,7 +877,8 @@ function start(name) {
   pictures = shuffle(PICTURES);
   index = 0;
   firstTry = 0;
-  sounds.start();
+  // The very first words can't wait for the notes to finish, so they come without them.
+  if (voiceLag !== null || !mightSpeak()) sounds.start();
   drawQuestion();
 }
 

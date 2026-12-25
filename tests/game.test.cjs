@@ -103,6 +103,7 @@ async function checkRecovery(page, lang) {
       .catch(() => { throw Error(`sound did not come back after: ${name}`); });
   }
   if (lang !== 'en') return;
+  await page.clock.runFor(1000); // the last notes fade, so the voice doesn't wait for them
   const heard = await page.evaluate(() => {
     window.tries = [];
     window.speakBefore = speechSynthesis.speak;
@@ -112,7 +113,10 @@ async function checkRecovery(page, lang) {
     return tries.length;
   });
   assert.equal(heard, 2);
-  await page.clock.runFor(2000);
+  // A voice that is only slow to start is left alone. After 4 seconds it must be stuck.
+  await page.clock.runFor(3500);
+  assert.equal(await page.evaluate(() => tries.length), 2);
+  await page.clock.runFor(1000);
   assert.deepEqual(await page.evaluate(() => tries), ['one/Samantha', 'two/Samantha', 'two/Samantha']);
   // A voice that fails is swapped for another one.
   await page.evaluate(() => {
