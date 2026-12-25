@@ -104,6 +104,11 @@ h2 { margin-bottom: 24px; font-size: clamp(28px, 3.6vw, 38px); }
 #facts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; }
 dt { font-size: 21px; font-weight: 700; }
 dd { max-width: 34em; }
+.tonight a { display: flex; align-items: center; gap: 28px; max-width: 760px; border-radius: 32px; overflow: hidden; background: var(--night); color: #fff; text-decoration: none; }
+/* Only the drawing. The right side of the picture has the title, for when the story is shared. */
+.tonight img { flex: none; width: 42%; height: auto; aspect-ratio: 760 / 630; object-fit: cover; object-position: left; }
+.tonight a > span { display: grid; gap: 8px; padding: 20px 28px 20px 0; }
+.tonight strong { font-size: 25px; line-height: 1.15; }
 .coffee { padding: 36px 24px; border-radius: 32px; background: #fff; text-align: center; }
 .coffee h2 { margin-bottom: 10px; }
 .coffee p { max-width: 30em; margin: 0 auto 24px; }
@@ -117,5 +122,8 @@ dd { max-width: 34em; }
   main { gap: 48px; padding-block: 40px 56px; }
   #facts { grid-template-columns: 1fr; gap: 20px; }
   #coffee { padding: 15px 24px; font-size: 21px; }
+  .tonight a { flex-direction: column; gap: 0; }
+  .tonight img { width: 100%; }
+  .tonight a > span { padding: 18px 22px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

@@ -116,6 +116,8 @@ let speechTimer = 0;
 let speechCheck = 0;
 let reportsStart = false; // whether this browser tells us when it starts talking
 
+// What to say is some words, or a list of parts that can each have their own pitch, speed and
+// things to do when the part starts, reaches a word, or ends.
 function say(text) {
   hushTimers();
   if (!mightSpeak()) return;
@@ -132,24 +134,34 @@ function restartSpeech(text, canRetry) {
 
 function speak(text, canRetry) {
   const voice = findVoice();
-  const words = speech = new SpeechSynthesisUtterance(text);
-  if (voice) words.voice = voice;
-  words.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
-  words.rate = 0.9;
-  words.volume = 1;
+  const parts = Array.isArray(text) ? text : [{ text }];
   let started = false;
-  words.onstart = () => { started = reportsStart = true; };
-  words.onerror = event => {
-    if (words !== speech || ['interrupted', 'canceled', 'not-allowed'].includes(event.error)) return;
-    if (voice) badVoices.add(voice.name);
-    if (canRetry) restartSpeech(text, false);
-  };
+  const all = speech = parts.map((part, i) => {
+    const words = new SpeechSynthesisUtterance(part.text);
+    if (voice) words.voice = voice;
+    words.lang = voice ? voice.lang : { en: 'en-US', ms: 'ms-MY' }[lang];
+    words.rate = part.rate ?? 0.9;
+    words.pitch = part.pitch ?? 1;
+    words.volume = 1;
+    words.onstart = () => {
+      started = reportsStart = true;
+      if (all === speech) part.onstart?.();
+    };
+    words.onboundary = event => { if (all === speech && event.name !== 'sentence') part.onword?.(event.charIndex); };
+    words.onend = () => { if (all === speech) part.onend?.(); };
+    words.onerror = event => {
+      if (all !== speech || ['interrupted', 'canceled', 'not-allowed'].includes(event.error)) return;
+      if (voice) badVoices.add(voice.name);
+      if (canRetry) restartSpeech(parts.slice(i), false);
+    };
+    return words;
+  });
   synth.resume();
-  synth.speak(words);
+  all.forEach(words => synth.speak(words));
   // If the voice has jammed, clear it and try once more.
   if (canRetry) {
     speechCheck = setTimeout(() => {
-      if (words === speech && reportsStart && !started) restartSpeech(text, false);
+      if (all === speech && reportsStart && !started) restartSpeech(text, false);
     }, 1500);
   }
 }
