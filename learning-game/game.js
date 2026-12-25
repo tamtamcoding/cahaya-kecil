@@ -18,7 +18,7 @@ const TEXT = {
     isMore: (a, b) => `${a} is more than ${b}`, isLess: (a, b) => `${a} is fewer than ${b}`,
     yesPattern: 'Yes, it fits!', yesShape: s => `Yes, ${TEXT.en.shape[s]}!`,
     letsCount: "Let's count!", total: n => `That makes ${n}`, remain: n => `${n} left`,
-    look: 'Look and listen!', thatShape: s => `That's ${aShape(s)}`,
+    look: 'Look!', thatShape: s => `That's ${aShape(s)}`,
     isThing: (thing, s) => `The ${TEXT.en.thing[thing]} is ${aShape(s)}`, hasCorners: (s, n) => `${n} corners make ${aShape(s)}!`,
     shape: {
       circle: 'circle', triangle: 'triangle', square: 'square', rectangle: 'rectangle', star: 'star',
@@ -57,7 +57,7 @@ const TEXT = {
     isMore: (a, b) => `${a} lebih banyak daripada ${b}`, isLess: (a, b) => `${a} lebih sedikit daripada ${b}`,
     yesPattern: 'Ya, betul!', yesShape: s => `Ya, ${TEXT.ms.shape[s]}!`,
     letsCount: 'Jom kira!', total: n => `Ada ${n}`, remain: n => `Tinggal ${n}`,
-    look: 'Tengok dan dengar!', thatShape: s => `Itu ${TEXT.ms.shape[s]}`,
+    look: 'Tengok!', thatShape: s => `Itu ${TEXT.ms.shape[s]}`,
     isThing: (thing, s) => `${TEXT.ms.thing[thing]} berbentuk ${TEXT.ms.shape[s]}`, hasCorners: (s, n) => `Ada ${n} bucu, ${TEXT.ms.shape[s]}!`,
     shape: {
       circle: 'bulatan', triangle: 'segi tiga', square: 'segi empat sama', rectangle: 'segi empat tepat', star: 'bintang',
@@ -91,8 +91,8 @@ const PATTERN_PICTURES = ['🍎', '🍌', '🐟', '🐸', '🍇', '🐷', '⚽']
 const ROUND = 10;
 const MAX = 20;
 const BIG = 4; // from this level on, numbers go past 10
-const COUNT_DELAY = 1000; // long enough to finish saying each number
-const PATTERN_DELAY = 480;
+const NEXT_DELAY = 900; // after a right answer: long enough to hear the notes and see the answer
+const SHOW_DELAY = 450; // between steps when showing why an answer was wrong
 const LEAVE_DELAY = 600;
 
 const $ = id => document.getElementById(id);
@@ -489,6 +489,7 @@ function drawHop(q, picture) {
   frog.addEventListener('click', () => {
     if (busy || hops >= q.hop.by) return;
     hopOnce();
+    sounds.count(q.hop.from + q.hop.step * hops);
     if (hops < q.hop.by) return say(String(hops));
     setFeedback('landed', q.answer);
     say(`${hops}. ${feedbackText()}`);
@@ -510,21 +511,18 @@ function hopOnce() {
   hops++;
   placeFrog();
   hop(document.querySelector('.frog'));
-  sounds.count(question.hop.from + question.hop.step * hops);
 }
-// Goes back to the start and hops along, counting each hop.
+// Goes back to the start and hops along to the right place.
 function explainHop(q) {
   hops = 0;
   placeFrog();
   setFeedback('look');
-  say(feedbackText());
   busy = true;
-  for (let i = 1; i <= q.hop.by; i++) later(() => { hopOnce(); say(String(i)); }, 600 + COUNT_DELAY * i);
+  for (let i = 1; i <= q.hop.by; i++) later(hopOnce, SHOW_DELAY * (i + 0.5));
   later(() => {
     busy = false;
     setFeedback('landed', q.answer);
-    say(feedbackText());
-  }, 600 + COUNT_DELAY * (q.hop.by + 1.5));
+  }, SHOW_DELAY * (q.hop.by + 1.5));
 }
 // After the right answer the frog is always on it, and the sum is complete.
 function finishSum(q) {
@@ -559,21 +557,15 @@ function fillGap(text) {
   gap.classList.add('filled');
 }
 
-// Goes along the row one by one, with a quiet beat where something is missing.
-function explainRow(q, delay, touch) {
+// Goes along the row one by one, with a pause where something is missing.
+function explainRow(q) {
   setFeedback('look');
-  say(feedbackText());
   busy = true;
-  const wait = 1500;
-  all('.cell').forEach((cell, i) => later(() => {
-    hop(cell);
-    if (i !== q.gap) touch(q.cells[i]);
-  }, wait + delay * i));
+  all('.cell').forEach((cell, i) => later(() => { if (i !== q.gap) hop(cell); }, SHOW_DELAY * (i + 1)));
   later(() => {
     busy = false;
     setFeedback(null);
-    say(promptText());
-  }, wait + delay * (q.cells.length + 0.5));
+  }, SHOW_DELAY * (q.cells.length + 1.5));
 }
 
 const touchNumber = n => {
@@ -587,24 +579,21 @@ const touchNumber = n => {
    draw:    fills the picture area
    choice:  what goes inside an answer button
    settle:  finishes any movement when the child answers early
-   right:   what to say after the right answer
-   explain: shows the child why an answer was wrong
-   pause:   the least time to celebrate before the next question */
+   right:   the words to show after the right answer
+   explain: shows the child why an answer was wrong, without talking */
 
 const totalWords = () => (game !== 'take' ? 'total' : question.kind === 'missing' ? 'went' : 'remain');
 const countPictures = (which = '.item:not(.leaving)') => {
   setFeedback('letsCount');
-  say(feedbackText());
-  countAloud([[...$('picture').querySelectorAll(which)]], ([n]) => {
+  showCount([[...$('picture').querySelectorAll(which)]], ([n]) => {
     counted = n;
     setFeedback(totalWords(), n);
-    say(feedbackText());
   });
 };
 
 const GAMES = {
   count: {
-    layout: 'numbers', pause: 1400, make: makeNumber,
+    layout: 'numbers', make: makeNumber,
     prompt: t => t.askCount,
     draw: (q, picture) => drawGroups(q, picture, 5),
     choice: (q, n) => String(n),
@@ -612,22 +601,18 @@ const GAMES = {
     explain: () => countPictures(),
   },
   find: {
-    layout: 'groups', pause: 1400, make: makeNumber,
+    layout: 'groups', make: makeNumber,
     prompt: (t, q) => t.askFind(q.answer),
     draw: (q, picture) => picture.append(el('div', 'big-number', q.answer)),
     choice: (q, n) => items(q.picture, n),
     right: q => ['yes', q.answer],
     explain(q, button) {
       setFeedback('letsCount');
-      say(feedbackText());
-      countAloud([[...button.querySelectorAll('.item')]], ([n]) => {
-        setFeedback('total', n);
-        say(`${feedbackText()}. ${promptText()}`);
-      });
+      showCount([[...button.querySelectorAll('.item')]], ([n]) => setFeedback('total', n));
     },
   },
   order: {
-    layout: 'numbers', pause: 1500, make: makeOrder,
+    layout: 'numbers', make: makeOrder,
     prompt: t => t.askOrder,
     draw(q, picture) {
       drawRow(q, picture, String, touchNumber);
@@ -637,26 +622,22 @@ const GAMES = {
     choice: (q, n) => String(n),
     right: q => ['yes', q.answer],
     celebrate: q => fillGap(q.answer),
-    explain: q => explainRow(q, COUNT_DELAY, touchNumber),
+    explain: q => explainRow(q),
   },
   more: {
-    layout: 'pair', pause: 2200, make: makeCompare,
+    layout: 'pair', make: makeCompare,
     prompt: (t, q) => (q.less ? t.askLess : t.askMore),
     draw() {},
     choice: (q, n) => items(q.picture, n, level >= BIG ? 5 : 2),
     right: q => [q.less ? 'isLess' : 'isMore', q.answer, q.choices.find(n => n !== q.answer)],
     explain(q, button) {
       setFeedback('letsCount');
-      say(feedbackText());
       const groups = [button, ...all('.answer').filter(b => b !== button)];
-      countAloud(groups.map(b => [...b.querySelectorAll('.item')]), () => {
-        setFeedback(...this.right(q));
-        say(feedbackText());
-      });
+      showCount(groups.map(b => [...b.querySelectorAll('.item')]), () => setFeedback(...this.right(q)));
     },
   },
   add: {
-    layout: 'numbers', pause: 2000, make: makeSum,
+    layout: 'numbers', make: makeSum,
     prompt: (t, q) => (q.kind === 'hop' ? t.askOn(q.hop.by) : t.askAdd),
     draw(q, picture) {
       if (q.kind === 'hop') drawHop(q, picture); else drawGroups(q, picture, level >= BIG ? 5 : 2);
@@ -668,7 +649,7 @@ const GAMES = {
     explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures()),
   },
   take: {
-    layout: 'numbers', pause: 2200, make: makeTake,
+    layout: 'numbers', make: makeTake,
     prompt: (t, q) => (q.kind === 'hop' ? t.askBack(q.gone) : q.kind === 'missing' ? t.askGone(q.total, q.left) : t.askTake(q.total, q.gone)),
     // Everything is shown first, then some pictures leave one by one as the notes step down.
     draw(q, picture) {
@@ -702,17 +683,16 @@ const GAMES = {
     explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures(q.kind === 'missing' ? '.leaving' : undefined)),
   },
   pattern: {
-    levels: PATTERNS.length, layout: 'pictures', pause: 1900, make: makePattern,
+    levels: PATTERNS.length, layout: 'pictures', make: makePattern,
     prompt: (t, q) => (q.inside ? t.askGap : t.askPattern),
     draw: (q, picture) => drawRow(q, picture, kind => q.kinds[kind], sounds.pattern),
     choice: (q, kind) => q.kinds[kind],
     right: () => ['yesPattern'],
     celebrate: q => fillGap(q.kinds[q.answer]),
-    // Plays the pattern as notes, so it can be heard.
-    explain: q => explainRow(q, PATTERN_DELAY, sounds.pattern),
+    explain: q => explainRow(q),
   },
   shapes: {
-    levels: SHAPE_LEVELS.length, layout: 'shapes', pause: 1700, make: makeShape,
+    levels: SHAPE_LEVELS.length, layout: 'shapes', make: makeShape,
     prompt: (t, q) => (q.kind === 'corners' ? t.askCorners : q.kind === 'thing' ? t.askThing(q.answer) : t.askShape(q.answer)),
     // At first, or without a voice, an outline shows what to look for.
     draw(q, picture) {
@@ -729,7 +709,6 @@ const GAMES = {
       if (q.kind === 'corners') return countPictures();
       document.querySelector('.model').hidden = false;
       if (q.things) setFeedback('isThing', q.things[q.choices.indexOf(name)], name); else setFeedback('thatShape', name);
-      say(`${feedbackText()}. ${promptText()}`);
     },
   },
 };
@@ -916,31 +895,23 @@ function touchCount(item) {
   say(`${counted}. ${feedbackText()}`);
 }
 
-// Counts each group of pictures one by one, then calls done with the totals.
-function countAloud(groups, done) {
+// Numbers each group of pictures one by one, then calls done with the totals.
+function showCount(groups, done) {
   busy = true;
   groups.flat().forEach(item => delete item.dataset.n);
-  let at = COUNT_DELAY * 1.4;
+  let at = SHOW_DELAY;
   for (const group of groups) {
-    // A full ten is counted in one go, then the rest one by one: 10, 11, 12.
+    // A full ten is shown in one go, then the rest one by one: 10, 11, 12.
     const ten = group.length > 10 ? 10 : 0;
     if (ten) {
-      later(() => {
-        group.slice(0, ten).forEach((item, i) => { item.dataset.n = i + 1; });
-        sounds.count(ten);
-        say(String(ten));
-      }, at);
-      at += COUNT_DELAY * 1.3;
+      later(() => group.slice(0, ten).forEach((item, i) => { item.dataset.n = i + 1; }), at);
+      at += SHOW_DELAY * 1.5;
     }
     group.forEach((item, i) => {
       if (i < ten) return;
-      later(() => {
-        mark(item, i + 1);
-        say(String(i + 1));
-      }, at);
-      at += COUNT_DELAY;
+      later(() => { item.dataset.n = i + 1; }, at);
+      at += SHOW_DELAY;
     });
-    at += COUNT_DELAY / 2;
   }
   later(() => {
     busy = false;
@@ -948,9 +919,11 @@ function countAloud(groups, done) {
   }, at);
 }
 
+// The answer to a tap is only a right or wrong sound, so nobody has to wait for a voice.
 function answer(button, value) {
   const rules = GAMES[game];
   stopTimers();
+  hush();
   rules.settle?.();
   if (value !== question.answer) {
     missed = true;
@@ -975,8 +948,7 @@ function answer(button, value) {
   rules.celebrate?.(question);
   setFeedback(...rules.right(question));
   sounds.right();
-  say(feedbackText());
-  whenQuiet(next, rules.pause, later);
+  later(next, NEXT_DELAY);
 }
 
 function next() {

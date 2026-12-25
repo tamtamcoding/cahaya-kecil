@@ -121,18 +121,19 @@ function checkRounds() {
         const wrong = q.choices.find(c => c !== q.answer);
         await page.click(`.answer[data-name="${wrong}"]`);
         await page.clock.runFor(700);
-        const heard = await said();
+        assert.deepEqual(await said(), []); // only the wrong sound
         const real = q.real || await page.evaluate(name => written(name), wrong);
-        assert(heard[0].includes(real) && heard[1] === prompt, heard.join());
+        assert((await page.textContent('#feedback')).includes(real));
         await fits(`${topic} ${q.kind} missed`);
       }
       await page.click(`.answer[data-name="${q.answer}"]`);
-      await page.clock.runFor(700);
-      const heard = await said();
+      await page.clock.runFor(500);
+      assert.deepEqual(await said(), []); // only the right sound
+      const shown = await page.textContent('#feedback');
       const start = await page.evaluate(no => (no ? course.wrong : course.right), q.answer === 'no');
-      assert(heard.length === 1 && heard[0].startsWith(start) && heard[0].includes(q.real || q.w), heard.join());
+      assert(shown.startsWith(start) && shown.includes(q.real || q.w), shown);
       await fits(`${topic} ${q.kind} right`);
-      await page.clock.runFor(2700);
+      await page.clock.runFor(500);
     }
     const stars = [3, 2, 1][n % 3];
     assert.equal(await page.locator('#stars span:not(.off)').count(), stars);

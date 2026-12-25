@@ -105,7 +105,7 @@ function strictVoice() {
   await page.click('.game[data-game=count]');
   await page.waitForTimeout(300);
   await page.evaluate(() => {
-    all('.answer')[question.choices.findIndex(c => c !== question.answer)].click(); // the game now counts aloud
+    all('.answer')[question.choices.findIndex(c => c === question.answer)].click(); // the next question is about to be asked
     leave(true);
     heard.length = 0;
   });

@@ -30,7 +30,7 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 ## How it teaches
 
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
-- **Mistakes are explained:** the game counts aloud, plays the pattern as notes, or names the shape, then lets the child answer again.
+- **Quick answers:** a tap plays only a right or wrong sound, and the next question comes in under a second. After a mistake the game shows why without talking, by numbering the pictures or naming the shape, and the child can answer again at any time.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
 - **Up to 20:** the number games start small, reach 10 at level 4, then 15 and 20 at levels 5 and 6. Bigger groups are drawn as a full ten and the ones left over.
 - **Fresh questions:** each game remembers its last few questions and picks a new one that is least like them.
@@ -51,7 +51,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/speed.test.cjs` checks that saved sections open at once and sentences are never cut off. `node tests/tapping.test.cjs` taps very fast at random in every section, looking for errors and dead ends. `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/speed.test.cjs` checks that saved sections open at once and the next question comes quickly after an answer. `node tests/tapping.test.cjs` taps very fast at random in every section, looking for errors and dead ends. `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 
