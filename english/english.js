@@ -340,3 +340,6 @@ addEventListener('online', drawText);
 addEventListener('offline', drawText);
 
 show('menu');
+
+// Saves this section on the device, so it can be used without internet.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });

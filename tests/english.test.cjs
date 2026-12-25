@@ -84,7 +84,13 @@ function checkRounds() {
     assert.deepEqual(problems, [], `${name}: ${problems}`);
   };
 
-  await page.goto(`http://127.0.0.1:${server.address().port}/english/`);
+  // From the home page.
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const home = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert(home <= 0, `home page too wide by ${home}`);
+  await shot('home');
+  await page.click('#english');
+  await page.waitForSelector('#says');
   await page.evaluate(checkRounds);
   assert.equal(await page.getAttribute('html', 'lang'), helper);
   await fits('menu');
@@ -198,6 +204,18 @@ function checkRounds() {
   await page.click('#needs-sound');
   assert(!await page.isVisible('#needs-sound'));
   assert.equal([...await page.textContent('[data-topic=animals] small')].length, 3);
+
+  // Opens without internet after the first visit.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => { }));
+  await context.setOffline(true);
+  await page.reload();
+  assert(!await page.isVisible('#home'));
+  await page.click('[data-topic=body]');
+  assert.equal(await page.textContent('#card-word'), 'eye');
+  await page.click('#home');
+  await context.setOffline(false);
+  await page.click('#home');
+  await page.waitForSelector('#play');
 
   assert.deepEqual(errors, []);
   console.log('english', size, helper, 'PASS');
