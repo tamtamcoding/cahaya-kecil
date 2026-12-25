@@ -91,7 +91,7 @@ const PATTERN_PICTURES = ['🍎', '🍌', '🐟', '🐸', '🍇', '🐷', '⚽']
 const ROUND = 10;
 const MAX = 20;
 const BIG = 4; // from this level on, numbers go past 10
-const NEXT_DELAY = 900; // after a right answer: long enough to hear the notes and see the answer
+const NEXT_DELAY = 500; // after a right answer: long enough to hear the notes and see the answer
 const SHOW_DELAY = 450; // between steps when showing why an answer was wrong
 const LEAVE_DELAY = 600;
 

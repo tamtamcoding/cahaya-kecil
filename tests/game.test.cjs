@@ -386,7 +386,7 @@ async function checkHomePage(page, context, picture) {
       }
       await page.evaluate(() => { said.length = 0; notes = 0; });
       await tap(true);
-      await page.clock.runFor(500);
+      await page.clock.runFor(250);
       assert.deepEqual(await page.evaluate(() => [said, notes > 0]), [[], true]); // only the right sound
       if (game === 'order') assert.equal(await page.textContent('.cell.gap'), String(answer));
       if (game === 'take' || game === 'add') assert.equal(await page.textContent('.sum .blank'), String(answer));
