@@ -1,0 +1,71 @@
+/* Everything shared with the English section is in ../english/style.css */
+@font-face { font-family: "Jawi"; src: url(noto-naskh-jawi.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+.jawi { font-family: "Jawi", "Noto Naskh Arabic", "Geeza Pro", serif; font-weight: 700; line-height: 1.5; }
+#topics { grid-template-columns: repeat(4, 1fr); direction: rtl; }
+.topic { direction: ltr; }
+.topic .pics.jawi { font-size: 38px; line-height: 1.45; word-spacing: .1em; }
+
+/* The letter on one side and a word that starts with it on the other */
+#card { grid-template-columns: 1fr 1fr; align-items: center; direction: rtl; padding: 8px 14px 12px; }
+#card > span { direction: ltr; }
+.big-letter, .example { display: grid; justify-items: center; }
+#card-letter { font-size: clamp(76px, 15vh, 124px); line-height: 1.45; }
+#card-name { font-size: 32px; line-height: 1.1; }
+#card-pic { font-size: clamp(52px, 9.5vh, 80px); }
+#card-word { font-size: clamp(36px, 6vh, 50px); line-height: 1.5; }
+#card-rumi { font-size: 21px; line-height: 1.2; }
+#words { grid-template-columns: repeat(6, 1fr); }
+.word { min-height: 78px; font-size: 44px; }
+.word .jawi { line-height: 1.6; }
+
+#meaning { color: #cfd9ff; font-size: 18px; }
+#picture .jawi, .answer .jawi { font-size: 1em; line-height: 1.5; }
+.answer .jawi { font-size: 1.2em; line-height: 1.35; }
+.topic.wide small:empty { display: none; }
+#pad { width: min(84vw, 50vh, 420px); aspect-ratio: 1; border-radius: 36px; background: var(--leaf); touch-action: none; cursor: crosshair; }
+#pad.traced { box-shadow: 0 0 34px 10px rgb(255 217 90 / .5); }
+#screen-write .end-buttons { align-items: center; }
+
+@media (max-width: 640px) {
+  #topics { grid-template-columns: 1fr 1fr; }
+  #words { grid-template-columns: repeat(3, 1fr); }
+  .big { padding: 10px 26px; }
+  #meaning { font-size: 16px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .topic .pics.jawi { font-size: 27px; }
+  #card-letter { font-size: 70px; }
+  #card-name { font-size: 26px; }
+  #card-pic { font-size: 42px; }
+  #card-word { font-size: 31px; }
+  #card-rumi { font-size: 18px; }
+  #card-meaning { font-size: 16px; }
+  .word { min-height: 60px; font-size: 34px; }
+  .answer .jawi { font-size: 1em; }
+  .ask h1 { font-size: 23px; }
+  #picture { width: 112px; font-size: 72px; border-radius: 28px; }
+  #feedback { font-size: 19px; }
+  #pad { width: min(84vw, 46vh); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .topic .pics.jawi { font-size: 29px; }
+  #needs-sound { max-width: calc(100vw - 330px); white-space: normal; line-height: 1.15; }
+  #screen-learn { grid-template-columns: 300px 1fr; }
+  #card { align-content: center; }
+  #card-letter { font-size: 74px; }
+  #card-pic { font-size: 48px; }
+  #card-word { font-size: 32px; }
+  #words { grid-template-columns: repeat(3, 1fr); }
+  .word { min-height: 66px; font-size: 36px; }
+  #meaning { font-size: 14px; }
+  #screen-play { gap: 6px; }
+  #screen-play .round { width: 40px; height: 40px; }
+  .ask h1 { font-size: 22px; }
+  #picture { width: 82px; font-size: 54px; border-radius: 20px; }
+  .answer { min-height: 92px; font-size: 52px; }
+  .is .answer { min-height: 56px; }
+  .answer .jawi { font-size: 1.05em; }
+  #screen-write { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 10px 40px; padding-top: 48px; }
+  #pad { grid-row: 1 / 3; grid-column: 1; width: 78vh; }
+  #screen-write .ask, #screen-write .end-buttons { grid-column: 2; }
+}

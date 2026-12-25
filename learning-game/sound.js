@@ -103,7 +103,10 @@ function voiceScore(voice) {
   return score;
 }
 function findVoice() {
-  const voices = synth?.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang) || [];
+  const speaking = code => synth?.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === code) || [];
+  let voices = speaking(lang);
+  // A page can name a second language that sounds close enough, for devices without the first.
+  if (!voices.length && typeof spareLang === 'string') voices = speaking(spareLang);
   return voices.sort((a, b) => voiceScore(b) - voiceScore(a))[0];
 }
 // A voice we know is there. Questions that can't be understood without hearing them need this.
