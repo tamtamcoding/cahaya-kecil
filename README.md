@@ -19,6 +19,8 @@ After the first visit it also opens without internet. On a phone, use **Add to H
 
 There is also a story to read together, **Kelip and the Lost Light / Kelip dan Cahaya yang Hilang**. The wind breaks Kelip's light into ten little lights. The child finds 1, 2, 3 and 4 of them hiding under lily pads, stones, grass and leaves, then counts all 10. The device can read it aloud, with a voice for each friend and the words lighting up, or a grown-up can. Every page has something to talk about or say together.
 
+**Mousedeer Makes Friends / Sang Kancil Mencari Kawan** is a story about greetings and kind words. On each of eight pages the child picks what Mousedeer should say. Unkind words show how the friend feels, and then there is another try. All eight phrases can be practised at the end.
+
 **English with Kelip / Belajar Inggeris dengan Kelip** teaches 48 first words in six topics. The child taps a picture to hear the word, then plays listening games (find it, yes or no, find two). In Kelip says, they move to instructions like "Jump like a frog!" The voice is always English, and the switch puts the buttons and meanings in Malay.
 
 **Jawi with Kelip / Jawi dengan Kelip** teaches 24 Jawi letters in four groups, each with a word that starts with it. The child hears the letter, plays matching games, tells look-alikes apart by their dots, and traces letters with a finger. The spellings have not been checked by a Jawi teacher yet.
@@ -49,7 +51,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 
@@ -58,7 +60,7 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `learning-game/game.js`: the eight games (see `GAMES`), and all text in both languages (see `TEXT` at the top)
 - `learning-game/sw.js`: saves a copy for playing offline. Add any new file to its list
 - `index.html`, `home.css`, `home.js`: the Cahaya Kecil home page. The Buy Me a Coffee address is `COFFEE_LINK` at the top of `home.js`; leave it empty to hide that section. `FEEDBACK_LINK` works the same way
-- `stories/stories.js`: the story, page by page (see `STORY`), and its text in both languages. `art.js` holds the drawings
+- `stories/lost-light.js` and `friends/story.js`: the stories, page by page, in both languages. `stories/stories.js` reads both of them, and `art.js` holds the drawings
 - `english/words.js`: the English words, their Malay meanings and pictures, and what Kelip says. `english.js` runs the section
 - `jawi/letters.js`: the Jawi letters, words and pictures. `jawi.js` runs the section. The font is a small cut of Noto Naskh Arabic (SIL Open Font License)
 - `languages/words.js`: the Chinese and Hindi words and sentences. `languages.js` runs both sections, and `chinese/` and `hindi/` hold a page for each

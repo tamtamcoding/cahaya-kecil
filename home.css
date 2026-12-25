@@ -104,12 +104,9 @@ h2 { margin-bottom: 24px; font-size: clamp(28px, 3.6vw, 38px); }
 #facts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; }
 dt { font-size: 21px; font-weight: 700; }
 dd { max-width: 34em; }
-.tonight a { display: flex; align-items: center; gap: 28px; max-width: 760px; border-radius: 32px; overflow: hidden; background: var(--night); color: #fff; text-decoration: none; }
-.tonight img { flex: none; width: 42%; height: auto; }
-.tonight a > span { display: grid; gap: 8px; padding: 20px 28px 20px 0; }
-.tonight strong { font-size: 25px; line-height: 1.15; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 20px; }
 .cards a { display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: var(--night); color: #fff; line-height: 1.4; text-decoration: none; }
+.cards.wide { grid-template-columns: repeat(2, minmax(0, 380px)); }
 .cards img { display: block; width: 100%; height: auto; }
 .cards strong { padding: 14px 20px 4px; font-size: 23px; }
 .cards a > span { padding: 0 20px 20px; }
@@ -126,13 +123,10 @@ dd { max-width: 34em; }
   .play, .words .story { padding: 15px 17px; font-size: 18px; }
   .scene { max-width: 460px; margin: 0 auto; width: 100%; }
   main { gap: 48px; padding-block: 40px 56px; }
-  .cards { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cards, .cards.wide { grid-template-columns: 1fr 1fr; gap: 12px; }
   .cards strong { padding: 10px 14px 2px; font-size: 20px; }
   .cards a > span { padding: 0 14px 14px; font-size: 15px; }
   #facts { grid-template-columns: 1fr; gap: 20px; }
   #coffee { padding: 15px 24px; font-size: 21px; }
-  .tonight a { flex-direction: column; gap: 0; }
-  .tonight img { width: 100%; }
-  .tonight a > span { padding: 18px 22px 24px; }
-}
+      }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

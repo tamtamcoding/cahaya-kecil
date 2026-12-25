@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mousedeer Makes Friends</title>
+  <meta name="description" content="An animal story about greetings and kind words, for ages 4 to 5, in English and Bahasa Melayu.">
+  <meta name="theme-color" content="#121a40">
+  <meta property="og:title" content="Sang Kancil Mencari Kawan / Mousedeer Makes Friends">
+  <meta property="og:description" content="Cerita tentang sapaan dan kata-kata yang baik, untuk umur 4 hingga 5 tahun. A story about greetings and kind words. Free, with no ads.">
+  <meta property="og:image" content="https://tamtamcoding.github.io/cahaya-kecil/friends/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../learning-game/firefly.svg">
+  <link rel="apple-touch-icon" href="../learning-game/firefly-180.png">
+  <link rel="stylesheet" href="../stories/style.css">
+  <script defer src="../learning-game/night.js"></script>
+  <script defer src="../learning-game/sound.js"></script>
+  <script defer src="../stories/art.js"></script>
+  <script defer src="story.js"></script>
+  <script defer src="../stories/stories.js"></script>
+</head>
+<body>
+  <header>
+    <a id="home" class="round" href="../"><span aria-hidden="true">🏠</span></a>
+    <button id="sound" class="round"><span aria-hidden="true"></span></button>
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button data-lang="en" aria-label="English">EN</button>
+      <button data-lang="ms" aria-label="Bahasa Melayu">BM</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="scene"></div>
+    <div class="words">
+      <div id="jar" role="img" hidden></div>
+      <h1 id="text" tabindex="-1"></h1>
+      <p id="found" role="status"></p>
+      <button id="ask"><span aria-hidden="true">💬</span> <span></span></button>
+      <div id="bubbles" hidden></div>
+      <div id="choices">
+        <button id="listen" class="big"><span aria-hidden="true">🔊</span> <span></span></button>
+        <button id="read" class="big"><span aria-hidden="true">📖</span> <span></span></button>
+      </div>
+      <nav id="turn">
+        <button id="back" class="arrow"><span aria-hidden="true"></span></button>
+        <button id="again" class="round"><span aria-hidden="true">🔊</span></button>
+        <div id="pages" role="img"></div>
+        <button id="next" class="arrow"><span aria-hidden="true"></span></button>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>
