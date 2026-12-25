@@ -4,19 +4,25 @@
 // The support section stays hidden while this is empty.
 const COFFEE_LINK = 'https://buymeacoffee.com/timtamtumtech';
 
+// Where people can say what they think or report a wrong word, such as a form or a post.
+// The link stays hidden while this is empty.
+const FEEDBACK_LINK = '';
+
 const TEXT = {
   en: {
-    title: 'Cahaya Kecil | Free maths, stories and English for ages 4 to 5',
+    title: 'Cahaya Kecil | Free maths, stories and languages for ages 4 to 5',
     headline: 'Every little light can learn to count.',
-    intro: 'Free maths games, stories and first English words for ages 4 to 5, in English and Bahasa Melayu.',
-    play: 'Play now', stories: 'Read a story', english: 'Learn English',
+    intro: 'Free maths games, stories, first English words and Jawi letters for ages 4 to 5, in English and Bahasa Melayu.',
+    play: 'Play now', stories: 'Read a story', languages: 'Languages',
     tap: 'Tap the fireflies to light them up', all: 'All 10 are glowing! Tap to start again', light: 'Firefly', sound: 'Sound',
     gamesTitle: 'Eight games to grow with',
     games: ['Count up to 20', 'Match a number to a group', 'Find the missing number', 'See which has more', 'Add two groups', 'Take some away', 'Work out what comes next', 'Name the shapes'],
     storyTitle: 'A story for tonight', storyName: 'Kelip and the Lost Light',
     storyText: 'The wind has blown Kelip’s light away! Find the ten little lights hiding by the river, and count them together.',
-    englishTitle: 'First words in English', englishName: 'English with Kelip',
-    englishText: 'Tap a picture to hear the word, play listening games, then jump like a frog when Kelip says so!',
+    languagesTitle: 'Learn languages with Kelip', englishName: 'English',
+    englishText: 'Hear first words, play listening games, then jump like a frog when Kelip says so!',
+    jawiName: 'Jawi', jawiText: 'Meet 24 letters, spot them by their dots, and trace them with a glowing finger.',
+    checking: 'Jawi is new, and its spellings are still being checked.', feedback: 'See a mistake? Tell me',
     parentsTitle: 'For grown-ups',
     facts: [
       ['No ads, no sign-up', 'Open it and play. Progress is saved only on your device.'],
@@ -29,17 +35,19 @@ const TEXT = {
     coffeeButton: 'Buy me a coffee',
   },
   ms: {
-    title: 'Cahaya Kecil | Matematik, cerita dan Bahasa Inggeris percuma untuk umur 4 hingga 5 tahun',
+    title: 'Cahaya Kecil | Matematik, cerita dan bahasa percuma untuk umur 4 hingga 5 tahun',
     headline: 'Setiap cahaya kecil boleh belajar mengira.',
-    intro: 'Permainan matematik, cerita dan perkataan Inggeris pertama, percuma untuk umur 4 hingga 5 tahun.',
-    play: 'Main sekarang', stories: 'Baca cerita', english: 'Belajar Inggeris',
+    intro: 'Permainan matematik, cerita, perkataan Inggeris pertama dan huruf Jawi, percuma untuk umur 4 hingga 5 tahun.',
+    play: 'Main sekarang', stories: 'Baca cerita', languages: 'Bahasa',
     tap: 'Sentuh kelip-kelip untuk menyalakannya', all: 'Semua 10 menyala! Sentuh untuk mula semula', light: 'Kelip-kelip', sound: 'Bunyi',
     gamesTitle: 'Lapan permainan untuk si kecil',
     games: ['Kira hingga 20', 'Padankan nombor dengan kumpulan', 'Cari nombor yang hilang', 'Lihat mana lebih banyak', 'Tambah dua kumpulan', 'Tolak sebahagian', 'Teka apa yang seterusnya', 'Namakan bentuk'],
     storyTitle: 'Cerita untuk malam ini', storyName: 'Kelip dan Cahaya yang Hilang',
     storyText: 'Angin telah menerbangkan cahaya Kelip! Cari sepuluh cahaya kecil yang bersembunyi di tepi sungai, dan kira bersama-sama.',
-    englishTitle: 'Perkataan pertama dalam Bahasa Inggeris', englishName: 'Belajar Inggeris dengan Kelip',
-    englishText: 'Sentuh gambar untuk dengar perkataannya, main permainan mendengar, kemudian lompat macam katak bila Kelip suruh!',
+    languagesTitle: 'Belajar bahasa dengan Kelip', englishName: 'Bahasa Inggeris',
+    englishText: 'Dengar perkataan pertama, main permainan mendengar, kemudian lompat macam katak bila Kelip suruh!',
+    jawiName: 'Jawi', jawiText: 'Kenal 24 huruf, bezakan titiknya, dan surih dengan jari yang bercahaya.',
+    checking: 'Bahagian Jawi masih baharu dan ejaannya masih disemak.', feedback: 'Ada yang silap? Beritahu saya',
     parentsTitle: 'Untuk ibu bapa',
     facts: [
       ['Tiada iklan, tiada pendaftaran', 'Buka dan terus main. Kemajuan disimpan pada peranti anda sahaja.'],
@@ -212,6 +220,7 @@ $('play').addEventListener('click', event => {
 // Coming back with the back button.
 window.addEventListener('pageshow', () => $('lights').classList.remove('glow'));
 
+if (FEEDBACK_LINK) all('.feedback').forEach(node => { node.href = FEEDBACK_LINK; node.hidden = false; });
 if (COFFEE_LINK) {
   $('coffee').href = COFFEE_LINK;
   $('support').hidden = false;

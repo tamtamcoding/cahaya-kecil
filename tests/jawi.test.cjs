@@ -85,7 +85,10 @@ function checkRounds() {
     assert.deepEqual(problems, [], `${name}: ${problems}`);
   };
 
-  await page.goto(`http://127.0.0.1:${server.address().port}/jawi/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'home page too wide');
+  await page.click('#jawi');
+  await page.waitForSelector('#dots');
   await page.evaluate(checkRounds);
   assert.equal(await page.getAttribute('html', 'lang'), helper);
   assert(await page.evaluate(() => document.fonts.load('700 40px "Jawi"', 'ڽ').then(list => list.length === 1)), 'the Jawi font did not load');
