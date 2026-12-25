@@ -127,23 +127,22 @@ function checkRounds() {
         await page.click(`.answer[data-name="${wrong}"]`);
         await page.clock.runFor(700);
         const real = q.kind === 'is' ? q.shows : wrong;
-        const heard = await said();
-        assert(heard[0].includes(real) && heard[1] === prompt, heard.join());
-        assert.equal(await page.textContent('#feedback'), heard[0]);
+        assert.deepEqual(await said(), []); // only the wrong sound
+        assert((await page.textContent('#feedback')).includes(real));
         await fits(`${topic} ${q.kind} missed`);
       }
       for (const a of q.answers) await page.click(`.answer[data-name="${a}"]`);
-      await page.clock.runFor(700);
-      // With two to find, a slow machine may have said the first one already.
-      const heard = (await said()).slice(q.answers.length > 1 ? -1 : 0);
-      assert(heard.length === 1 && heard[0].startsWith(q.answers[0] === 'no' ? 'No! ' : 'Yes! '), heard.join());
+      await page.clock.runFor(500);
+      assert.deepEqual(await said(), []); // only the right sound
+      const shown = await page.textContent('#feedback');
+      assert(shown.startsWith(q.answers[0] === 'no' ? 'No! ' : 'Yes! '), shown);
       const last = q.kind === 'is' ? q.shows : q.answers.at(-1);
-      assert(heard[0].includes(last));
+      assert(shown.includes(last));
       const meaning = words.find(w => w[0] === last)[1];
       assert.equal((await page.textContent('#feedback')).includes(`= ${meaning}`), helper === 'ms');
       await fits(`${topic} ${q.kind} right`);
       if (n === 0 && i === 4) await shot('right');
-      await page.clock.runFor(2500);
+      await page.clock.runFor(500);
     }
     const stars = misses === 0 ? 3 : misses < 5 ? 2 : 1;
     assert.equal(await page.locator('#stars span:not(.off)').count(), stars);

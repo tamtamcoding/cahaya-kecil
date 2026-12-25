@@ -261,10 +261,12 @@ function drawQuestion() {
 
 const ask = () => say([{ text: promptText(), rate: SLOW }]);
 
-function respond(text, repeat) {
+// The answer to a tap is only a right or wrong sound and some words to read, so nobody has to wait for a voice.
+const NEXT_DELAY = 900;
+function respond(text) {
   $('feedback').textContent = text;
+  clearTimeout(timer);
   hush();
-  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 300);
 }
 
 function answer(button, name) {
@@ -274,7 +276,7 @@ function answer(button, name) {
     button.classList.add('wrong');
     button.disabled = true;
     notes.wrong();
-    respond(truthAbout(name), true);
+    respond(truthAbout(name));
     return;
   }
   busy = true;
@@ -282,8 +284,8 @@ function answer(button, name) {
   button.classList.add('right');
   all('.answer').forEach(b => { b.disabled = true; });
   notes.right();
-  respond(`${name === 'no' ? 'Bukan' : 'Ya'}! ${truthAbout(name)}`, false);
-  whenQuiet(next, 1700, (what, wait) => { nextTimer = setTimeout(what, wait); });
+  respond(`${name === 'no' ? 'Bukan' : 'Ya'}! ${truthAbout(name)}`);
+  nextTimer = setTimeout(next, NEXT_DELAY);
 }
 
 function next() {

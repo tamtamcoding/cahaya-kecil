@@ -107,17 +107,17 @@ function checkRounds() {
         const wrong = q.choices.find(c => c !== q.right);
         await page.click(`.answer[data-name="${wrong}"]`);
         await page.clock.runFor(700);
-        const heard = await said();
+        assert.deepEqual(await said(), []); // only the wrong sound
         const real = await page.evaluate(k => LETTERS[k][1], q.kind === 'is' ? q.shows : wrong);
-        assert(heard[0].includes(real) && heard[1] === prompt, heard.join());
+        assert((await page.textContent('#feedback')).includes(real));
         await fits(`${name} ${q.kind} missed`);
       }
       await page.click(`.answer[data-name="${q.right}"]`);
-      await page.clock.runFor(700);
-      const heard = await said();
-      assert(heard.length === 1 && heard[0].startsWith(q.right === 'no' ? 'Bukan! ' : 'Ya! '), heard.join());
+      await page.clock.runFor(500);
+      assert.deepEqual(await said(), []); // only the right sound
+      assert((await page.textContent('#feedback')).startsWith(q.right === 'no' ? 'Bukan! ' : 'Ya! '));
       await fits(`${name} ${q.kind} right`);
-      await page.clock.runFor(2700);
+      await page.clock.runFor(500);
     }
     assert.equal(await page.locator('#stars span:not(.off)').count(), stars);
     await fits('end');

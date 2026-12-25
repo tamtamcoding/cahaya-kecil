@@ -221,10 +221,12 @@ function drawQuestion() {
 
 const ask = () => say([{ text: promptText(), rate: SLOW }]);
 
-function respond(text, repeat) {
+// The answer to a tap is only a right or wrong sound and some words to read, so nobody has to wait for a voice.
+const NEXT_DELAY = 900;
+function respond(text) {
   $('feedback').textContent = text;
+  clearTimeout(timer);
   hush();
-  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 300);
 }
 
 function answer(button, name) {
@@ -235,24 +237,24 @@ function answer(button, name) {
     button.classList.add('wrong');
     button.disabled = true;
     notes.wrong();
-    // Says what the picture really is, so a miss teaches a word too.
-    respond(t.tell(wordOf(question.kind === 'is' ? question.shows : name)), true);
+    // Shows what the picture really is, so a miss teaches a word too.
+    respond(t.tell(wordOf(question.kind === 'is' ? question.shows : name)));
     return;
   }
   question.found.push(name);
   button.classList.add('right');
   notes.right();
   if (question.found.length < question.answers.length) {
-    respond(t.tell(wordOf(name)), false);
+    respond(t.tell(wordOf(name)));
     return;
   }
   busy = true;
   if (!missed) firstTry++;
   all('.answer').forEach(b => { b.disabled = true; });
   const truth = t.tell(wordOf(question.kind === 'is' ? question.shows : name));
-  respond(question.kind === 'is' && name === 'no' ? `No! ${truth}` : `Yes! ${truth}`, false);
+  respond(question.kind === 'is' && name === 'no' ? `No! ${truth}` : `Yes! ${truth}`);
   if (helper === 'ms') $('feedback').append(make('small', '', `= ${wordOf(question.kind === 'is' ? question.shows : name)[1]}`));
-  whenQuiet(next, 1700, (what, wait) => { nextTimer = setTimeout(what, wait); });
+  nextTimer = setTimeout(next, NEXT_DELAY);
 }
 
 function next() {

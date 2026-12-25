@@ -349,22 +349,19 @@ async function checkHomePage(page, context, picture) {
         assert.equal(await page.evaluate(() => busy), false);
         if (kind === 'hop') {
           assert.equal(await page.textContent('.pad.here'), String(answer));
-          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, -1), Array.from({ length: await page.evaluate(() => question.hop.by) }, (_, k) => `${k + 1}`));
         } else if (['count', 'add', 'take', 'find'].includes(game)) {
           const n = await page.locator('.item[data-n]').count();
           if (game === 'add' || game === 'take') assert.equal(n, answer);
           assert.match(await page.textContent('#feedback'), new RegExp(`\\b${n}\\b`));
-          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, n + 1), Array.from({ length: n }, (_, k) => `${k + 1}`));
         }
         if (game === 'more') assert.equal(await page.locator('.item:not([data-n])').count(), 0);
         if (game === 'order') {
           const cells = await page.$$eval('.cell', l => l.map(c => c.textContent));
           assert.equal(cells.filter(c => c === '?').length, 1);
-          assert(await page.evaluate(() => notes >= 2 + question.cells.length - 1));
-          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, -1), cells.filter(c => c !== '?'));
         }
-        if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
         if (game === 'shapes') assert.equal(await page.isVisible('.model'), await page.evaluate(() => question.kind !== 'corners'));
+        // Only the wrong sound: nothing is said, before or after.
+        assert.deepEqual(await page.evaluate(() => [said, notes > 0]), [[], true]);
         if (i === misses - 1) await shot(`${game}-explained`);
       } else if (['count', 'add', 'take'].includes(game) && kind !== 'hop' && i === 9) {
         const things = page.locator(kind === 'missing' ? '#picture .leaving' : '#picture .item:not(.leaving)');
@@ -387,12 +384,15 @@ async function checkHomePage(page, context, picture) {
         await page.click(`[data-lang=${lang}]`);
         assert.equal(await page.textContent('#prompt'), prompt);
       }
+      await page.evaluate(() => { said.length = 0; notes = 0; });
       await tap(true);
+      await page.clock.runFor(500);
+      assert.deepEqual(await page.evaluate(() => [said, notes > 0]), [[], true]); // only the right sound
       if (game === 'order') assert.equal(await page.textContent('.cell.gap'), String(answer));
       if (game === 'take' || game === 'add') assert.equal(await page.textContent('.sum .blank'), String(answer));
       if (kind === 'hop') assert.equal(await page.textContent('.pad.here'), String(answer));
       if (i === 5 && (game === 'pattern' || game === 'order')) await shot(`${game}-right`);
-      await page.clock.runFor(await page.evaluate(() => GAMES[game].pause + 100));
+      await page.clock.runFor(1000);
     }
     assert.equal(await page.locator('#stars span:not(.off)').count(), 10 - misses >= 9 ? 3 : 10 - misses >= 6 ? 2 : 1);
     assert((await page.textContent('#tip')).length > 10);
@@ -430,7 +430,7 @@ async function checkHomePage(page, context, picture) {
       await page.clock.runFor(20000);
     }
     await tap(true);
-    await page.clock.runFor(await page.evaluate(() => GAMES[game].pause + 100));
+    await page.clock.runFor(1000);
   }
   assert.equal(new Set(played).size, 8);
   // One more right answer than before moves a game up a level, even in a mixed round.
@@ -466,8 +466,7 @@ async function checkHomePage(page, context, picture) {
         await page.clock.runFor(20000);
         assert.equal(await page.locator('.item[data-n]').count(), answer);
         assert.match(await page.textContent('#feedback'), new RegExp(`\\b${answer}\\b`));
-        const from = answer > 10 ? 10 : 1;
-        if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, answer - from + 2), Array.from({ length: answer - from + 1 }, (_, k) => `${from + k}`));
+        assert.deepEqual(await page.evaluate(() => said), []);
         await fits(`${game} level ${at} explained`);
       }
     }

@@ -204,21 +204,6 @@ function speak(text, canRetry) {
 // True while words are being said, or are just about to be.
 const isTalking = () => Boolean(speech && talk && !talk.ended && (talk.started || (reportsStart && performance.now() - talk.asked < 2500)));
 
-// Moves on once the voice has finished its sentence, so it is never cut off and nobody waits in silence.
-// `wait` is how the page keeps its timers, so that leaving the screen stops this one too.
-function whenQuiet(what, least, wait = setTimeout) {
-  const latest = performance.now() + 9000;
-  let heard = false;
-  const check = () => {
-    if (isTalking() && performance.now() < latest) {
-      heard = true;
-      return wait(check, 80);
-    }
-    if (heard) wait(what, 250); else what();
-  };
-  wait(check, least);
-}
-
 function hushTimers() {
   clearTimeout(speechTimer);
   clearTimeout(speechCheck);
