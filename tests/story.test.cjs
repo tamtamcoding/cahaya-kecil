@@ -146,6 +146,7 @@ const other = lang === 'en' ? 'ms' : 'en';
   await page.evaluate(() => spoken.at(-1).onend());
   assert.equal(await page.locator('.reading, .word.now').count(), 0);
   // Any word or question can be tapped to hear it.
+  await page.evaluate(() => { voiceLag = null; }); // so words don't wait for notes here; speaking.test.cjs checks that
   await page.locator('.word').first().click();
   assert.deepEqual(await said(), [(await page.locator('.word').first().textContent()).replace(/[“”.,!?]/g, '').replaceAll('\u2011', '-')]);
   await page.click('#ask');

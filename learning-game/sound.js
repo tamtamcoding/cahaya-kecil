@@ -63,6 +63,7 @@ document.addEventListener('visibilitychange', () => {
 // Phone speakers can barely play low notes, so everything stays above 500 Hz.
 function play(notes, volume = 0.45) {
   if (!soundOn || !AudioContextClass || document.hidden) return;
+  notesUntil = performance.now() + Math.max(...notes.map(([, start]) => start)) * 1000 + 220;
   const asked = Date.now();
   wakeAudio().then(() => {
     // Phones keep sound locked until a tap. Don't play notes that are long out of date.
@@ -125,7 +126,8 @@ let speech = null; // kept here because some browsers stop talking if it is thro
 let speechTimer = 0;
 let speechCheck = 0;
 let quietUntil = 0; // when it is safe to speak again after stopping
-let reportsStart = false; // whether this browser tells us when it starts talking
+let voiceLag = null; // how long the voice took to start last time, on browsers that tell us
+let notesUntil = 0; // when the latest notes have mostly faded
 let talk = null; // when the latest words were asked for, and whether they have started and ended
 
 // Links opened inside apps like Facebook often have no voice at all.
@@ -148,19 +150,21 @@ function say(text) {
     return;
   }
   lastSaid = text;
-  if (synth.speaking || synth.pending) return restartSpeech(text, true);
-  // The first words must be spoken during the tap itself, so only wait when something was just stopped.
-  const wait = quietUntil - performance.now();
+  // Lets the notes finish first, so they don't cover the first word. A voice that is slow to start needs no extra time.
+  // The very first words must be spoken during the tap itself, so they never wait.
+  const fade = voiceLag === null ? 0 : notesUntil - performance.now() - voiceLag;
+  if (synth.speaking || synth.pending) return restartSpeech(text, true, fade);
+  const wait = Math.max(fade, quietUntil - performance.now());
   if (wait > 0) speechTimer = setTimeout(() => speak(text, true), wait);
   else speak(text, true);
 }
 
 // Many browsers drop words that are spoken at the same moment as others are stopped, so wait a little.
 const SETTLE = 120;
-function restartSpeech(text, canRetry) {
+function restartSpeech(text, canRetry, wait = 0) {
   hushTimers();
   synth.cancel();
-  speechTimer = setTimeout(() => speak(text, canRetry), SETTLE);
+  speechTimer = setTimeout(() => speak(text, canRetry), Math.max(SETTLE, wait));
 }
 
 function speak(text, canRetry) {
@@ -176,7 +180,8 @@ function speak(text, canRetry) {
     words.pitch = part.pitch ?? 1;
     words.volume = 1;
     words.onstart = () => {
-      started = thisTalk.started = reportsStart = true;
+      if (!started) voiceLag = performance.now() - thisTalk.asked;
+      started = thisTalk.started = true;
       if (all === speech) part.onstart?.();
     };
     words.onboundary = event => { if (all === speech && event.name !== 'sentence') part.onword?.(event.charIndex); };
@@ -193,16 +198,16 @@ function speak(text, canRetry) {
   });
   synth.resume();
   all.forEach(words => synth.speak(words));
-  // If the voice has jammed, clear it and try once more.
+  // If the voice has jammed, clear it and try once more. Some voices really do need a few seconds to start.
   if (canRetry) {
     speechCheck = setTimeout(() => {
-      if (all === speech && reportsStart && !started) restartSpeech(text, false);
-    }, 1500);
+      if (all === speech && voiceLag !== null && !started) restartSpeech(text, false);
+    }, 4000);
   }
 }
 
 // True while words are being said, or are just about to be.
-const isTalking = () => Boolean(speech && talk && !talk.ended && (talk.started || (reportsStart && performance.now() - talk.asked < 2500)));
+const isTalking = () => Boolean(speech && talk && !talk.ended && (talk.started || (voiceLag !== null && performance.now() - talk.asked < 4000)));
 
 function hushTimers() {
   clearTimeout(speechTimer);
