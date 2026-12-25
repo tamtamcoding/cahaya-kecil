@@ -30,7 +30,7 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 ## How it teaches
 
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
-- **Quick answers:** a tap plays only a right or wrong sound, and the next question comes in under a second. After a mistake the game shows why without talking, by numbering the pictures or naming the shape, and the child can answer again at any time.
+- **Quick answers:** a tap plays only a right or wrong sound, and the next question comes after half a second. After a mistake the game shows why without talking, by numbering the pictures or naming the shape, and the child can answer again at any time.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
 - **Up to 20:** the number games start small, reach 10 at level 4, then 15 and 20 at levels 5 and 6. Bigger groups are drawn as a full ten and the ones left over.
 - **Fresh questions:** each game remembers its last few questions and picks a new one that is least like them.

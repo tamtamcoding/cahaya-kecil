@@ -127,7 +127,7 @@ function checkRounds() {
         await fits(`${topic} ${q.kind} missed`);
       }
       await page.click(`.answer[data-name="${q.answer}"]`);
-      await page.clock.runFor(500);
+      await page.clock.runFor(250);
       assert.deepEqual(await said(), []); // only the right sound
       const shown = await page.textContent('#feedback');
       const start = await page.evaluate(no => (no ? course.wrong : course.right), q.answer === 'no');

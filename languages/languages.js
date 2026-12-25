@@ -209,7 +209,7 @@ function drawQuestion() {
 const ask = () => say([{ text: promptText(), rate: SLOW }]);
 
 // The answer to a tap is only a right or wrong sound and some words to read, so nobody has to wait for a voice.
-const NEXT_DELAY = 900;
+const NEXT_DELAY = 500;
 function respond(text) {
   $('feedback').textContent = text;
   clearTimeout(timer);

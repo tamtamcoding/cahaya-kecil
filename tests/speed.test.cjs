@@ -122,7 +122,7 @@ function endlessVoice() {
         return { took: performance.now() - start, talked: question === asked && said.join() };
       })()`);
       assert(!talked, `${folder} said "${talked}" after an answer`);
-      assert(took < 1400, `${folder} took ${Math.round(took)} ms to move on`);
+      assert(took < 900, `${folder} took ${Math.round(took)} ms to move on`);
     }
     await context.close();
   };

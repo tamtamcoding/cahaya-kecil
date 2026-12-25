@@ -113,7 +113,7 @@ function checkRounds() {
         await fits(`${name} ${q.kind} missed`);
       }
       await page.click(`.answer[data-name="${q.right}"]`);
-      await page.clock.runFor(500);
+      await page.clock.runFor(250);
       assert.deepEqual(await said(), []); // only the right sound
       assert((await page.textContent('#feedback')).startsWith(q.right === 'no' ? 'Bukan! ' : 'Ya! '));
       await fits(`${name} ${q.kind} right`);
