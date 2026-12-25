@@ -93,6 +93,28 @@ function strictVoice() {
       }
     }),
   ]);
+  // Leaving part-way, such as locking the phone: nothing more is said until the child comes back.
+  const page = await browser.newPage({ locale: 'en-GB' });
+  await page.addInitScript(strictVoice);
+  await page.addInitScript(() => {
+    window.away = false;
+    Object.defineProperty(document, 'hidden', { get: () => away });
+    window.leave = yes => { away = yes; document.dispatchEvent(new Event('visibilitychange')); };
+  });
+  await page.goto(`http://127.0.0.1:${server.address().port}/learning-game/`);
+  await page.click('.game[data-game=count]');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    all('.answer')[question.choices.findIndex(c => c !== question.answer)].click(); // the game now counts aloud
+    leave(true);
+    heard.length = 0;
+  });
+  await page.waitForTimeout(3500);
+  assert.deepEqual(await page.evaluate(() => heard), [], 'talked after the page was left');
+  await page.evaluate(() => leave(false));
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => heard.length), 1, 'should pick up again on coming back');
+
   console.log('voice PASS');
   await browser.close();
   server.close();

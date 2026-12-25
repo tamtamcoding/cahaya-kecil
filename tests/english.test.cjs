@@ -206,6 +206,27 @@ function checkRounds() {
   assert(!await page.isVisible('#needs-sound'));
   assert.equal([...await page.textContent('[data-topic=animals] small')].length, 3);
 
+  // Browsers inside other apps often have no voice, so it says what to do.
+  const quiet = await browser.newContext({ viewport: { width, height }, locale: helper === 'ms' ? 'ms-MY' : 'en-GB', serviceWorkers: 'block' });
+  const bare = await quiet.newPage();
+  bare.on('pageerror', e => errors.push(String(e)));
+  await bare.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined }); });
+  for (const place of ['', 'english/', 'jawi/', 'hindi/']) {
+    await bare.goto(`http://127.0.0.1:${server.address().port}/${place}`);
+    const hint = bare.locator(place ? '#needs-sound' : '#open-in');
+    assert((await hint.textContent()).includes('Chrome') && await hint.isVisible(), 'no hint on /' + place);
+    assert(await bare.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `/${place} too wide without a voice`);
+    if (place) assert(await bare.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `/${place} too tall without a voice`);
+  }
+  // The Back button brings the home page back in the language that was picked since.
+  await bare.goto(`http://127.0.0.1:${server.address().port}/`);
+  await bare.evaluate(to => {
+    localStorage.setItem('learning-game:lang', to);
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  }, other);
+  assert.equal(await bare.getAttribute('html', 'lang'), other);
+  await quiet.close();
+
   // Opens without internet after the first visit.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => { }));
   await context.setOffline(true);

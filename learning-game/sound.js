@@ -48,15 +48,21 @@ document.addEventListener('click', () => {
 }, true);
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    // Back again, so repeat what was missed.
+    if (unheard) say(unheard);
+    return;
+  }
   dropAudio();
+  const missed = isTalking() ? lastSaid : unheard;
   hush();
+  unheard = missed;
 });
 
 // Bright wooden-bar notes. Each note is [pitch in Hz, start in seconds].
 // Phone speakers can barely play low notes, so everything stays above 500 Hz.
 function play(notes, volume = 0.45) {
-  if (!soundOn || !AudioContextClass) return;
+  if (!soundOn || !AudioContextClass || document.hidden) return;
   const asked = Date.now();
   wakeAudio().then(() => {
     // Phones keep sound locked until a tap. Don't play notes that are long out of date.
@@ -122,11 +128,26 @@ let quietUntil = 0; // when it is safe to speak again after stopping
 let reportsStart = false; // whether this browser tells us when it starts talking
 let talk = null; // when the latest words were asked for, and whether they have started and ended
 
+// Links opened inside apps like Facebook often have no voice at all.
+const OPEN_IN = {
+  en: 'Open in Chrome or Safari to hear the words.', ms: 'Buka di Chrome atau Safari untuk dengar suara.', zh: '请用 Chrome 或 Safari 打开，才能听到声音。',
+};
+
+let lastSaid = null;
+let unheard = null; // words that came while the page was out of sight
+
 // What to say is some words, or a list of parts that can each have their own pitch, speed and
 // things to do when the part starts, reaches a word, or ends.
 function say(text) {
   hushTimers();
+  unheard = null;
   if (!mightSpeak()) return;
+  // Never talk from a page that has been left, such as when the phone is locked.
+  if (document.hidden) {
+    unheard = text;
+    return;
+  }
+  lastSaid = text;
   if (synth.speaking || synth.pending) return restartSpeech(text, true);
   // The first words must be spoken during the tap itself, so only wait when something was just stopped.
   const wait = quietUntil - performance.now();
@@ -205,6 +226,7 @@ function hushTimers() {
 function hush() {
   hushTimers();
   speech = null;
+  unheard = null;
   if (synth?.speaking || synth?.pending) quietUntil = performance.now() + SETTLE;
   synth?.cancel();
 }
