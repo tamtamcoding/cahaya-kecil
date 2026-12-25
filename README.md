@@ -23,6 +23,8 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 
 **Jawi with Kelip / Jawi dengan Kelip** teaches 24 Jawi letters in four groups, each with a word that starts with it. The child hears the letter, plays matching games, tells look-alikes apart by their dots, and traces letters with a finger. The spellings have not been checked by a Jawi teacher yet.
 
+**Chinese and Hindi with Kelip** teach the same 48 first words in six topics: greetings, animals, food, colours, body and numbers. Chinese is Mandarin with pinyin, with help in English or Malay. Hindi has help in English, Malay or Chinese. A fluent speaker has not checked the words yet.
+
 ## How it teaches
 
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
@@ -47,7 +49,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en` `node tests/english.test.cjs phone en` and `node tests/jawi.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 
@@ -59,6 +61,7 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `stories/stories.js`: the story, page by page (see `STORY`), and its text in both languages. `art.js` holds the drawings
 - `english/words.js`: the English words, their Malay meanings and pictures, and what Kelip says. `english.js` runs the section
 - `jawi/letters.js`: the Jawi letters, words and pictures. `jawi.js` runs the section. The font is a small cut of Noto Naskh Arabic (SIL Open Font License)
+- `languages/words.js`: the Chinese and Hindi words and sentences. `languages.js` runs both sections, and `chinese/` and `hindi/` hold a page for each
 - `learning-game/offline.js`: saves the story and the language sections for use without internet
 - `learning-game/sound.js`: notes and voice, shared by the games and the stories
 - `learning-game/night.js`: the crickets, water and frog, shared by the home page and the game menu

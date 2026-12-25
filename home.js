@@ -12,7 +12,7 @@ const TEXT = {
   en: {
     title: 'Cahaya Kecil | Free maths, stories and languages for ages 4 to 5',
     headline: 'Every little light can learn to count.',
-    intro: 'Free maths games, stories, first English words and Jawi letters for ages 4 to 5, in English and Bahasa Melayu.',
+    intro: 'Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5.',
     play: 'Play now', stories: 'Read a story', languages: 'Languages',
     tap: 'Tap the fireflies to light them up', all: 'All 10 are glowing! Tap to start again', light: 'Firefly', sound: 'Sound',
     gamesTitle: 'Eight games to grow with',
@@ -22,7 +22,9 @@ const TEXT = {
     languagesTitle: 'Learn languages with Kelip', englishName: 'English',
     englishText: 'Hear first words, play listening games, then jump like a frog when Kelip says so!',
     jawiName: 'Jawi', jawiText: 'Meet 24 letters, spot them by their dots, and trace them with a glowing finger.',
-    checking: 'Jawi is new, and its spellings are still being checked.', feedback: 'See a mistake? Tell me',
+    chineseName: 'Chinese', chineseText: '48 first Mandarin words with pinyin, from “hello” to “ten”.',
+    hindiName: 'Hindi', hindiText: 'The same first words in Hindi, with help in English, Malay or Chinese.',
+    checking: 'Jawi, Chinese and Hindi are new, and their words are still being checked.', feedback: 'See a mistake? Tell me',
     parentsTitle: 'For grown-ups',
     facts: [
       ['No ads, no sign-up', 'Open it and play. Progress is saved only on your device.'],
@@ -37,7 +39,7 @@ const TEXT = {
   ms: {
     title: 'Cahaya Kecil | Matematik, cerita dan bahasa percuma untuk umur 4 hingga 5 tahun',
     headline: 'Setiap cahaya kecil boleh belajar mengira.',
-    intro: 'Permainan matematik, cerita, perkataan Inggeris pertama dan huruf Jawi, percuma untuk umur 4 hingga 5 tahun.',
+    intro: 'Permainan matematik, cerita, Jawi dan perkataan pertama dalam Bahasa Inggeris, Cina dan Hindi. Percuma untuk umur 4 hingga 5 tahun.',
     play: 'Main sekarang', stories: 'Baca cerita', languages: 'Bahasa',
     tap: 'Sentuh kelip-kelip untuk menyalakannya', all: 'Semua 10 menyala! Sentuh untuk mula semula', light: 'Kelip-kelip', sound: 'Bunyi',
     gamesTitle: 'Lapan permainan untuk si kecil',
@@ -47,7 +49,9 @@ const TEXT = {
     languagesTitle: 'Belajar bahasa dengan Kelip', englishName: 'Bahasa Inggeris',
     englishText: 'Dengar perkataan pertama, main permainan mendengar, kemudian lompat macam katak bila Kelip suruh!',
     jawiName: 'Jawi', jawiText: 'Kenal 24 huruf, bezakan titiknya, dan surih dengan jari yang bercahaya.',
-    checking: 'Bahagian Jawi masih baharu dan ejaannya masih disemak.', feedback: 'Ada yang silap? Beritahu saya',
+    chineseName: 'Bahasa Cina', chineseText: '48 perkataan Mandarin pertama dengan pinyin, dari “helo” hingga “sepuluh”.',
+    hindiName: 'Bahasa Hindi', hindiText: 'Perkataan yang sama dalam Bahasa Hindi, dengan bantuan Melayu, Inggeris atau Cina.',
+    checking: 'Bahagian Jawi, Cina dan Hindi masih baharu, dan perkataannya masih disemak.', feedback: 'Ada yang silap? Beritahu saya',
     parentsTitle: 'Untuk ibu bapa',
     facts: [
       ['Tiada iklan, tiada pendaftaran', 'Buka dan terus main. Kemajuan disimpan pada peranti anda sahaja.'],

@@ -1,0 +1,18 @@
+/* Everything shared with the English section is in ../english/style.css */
+#card-word:lang(hi), #prompt:lang(hi) { line-height: 1.3; }
+#card-line { font-size: 24px; }
+#words.of6 { grid-template-columns: repeat(3, 1fr); }
+#words.of10 { grid-template-columns: repeat(5, 1fr); }
+#meaning { color: #cfd9ff; font-size: 20px; }
+.digit { font-weight: 700; line-height: 1.1; }
+[data-topic="numbers"] .pics { font-size: 34px; line-height: 1.5; font-weight: 700; }
+
+@media (max-width: 640px) {
+  #meaning { font-size: 17px; }
+  #card-line { font-size: 21px; }
+  #card { padding-block: 8px 10px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #card-line { font-size: 19px; }
+  #meaning { font-size: 15px; }
+}

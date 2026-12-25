@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-learn="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chinese with Kelip</title>
+  <meta name="description" content="First Chinese (Mandarin) words to see, hear and play with, for ages 4 to 5, with help in English and Bahasa Melayu.">
+  <meta name="theme-color" content="#121a40">
+  <meta property="og:title" content="Belajar Bahasa Cina dengan Kelip / Chinese with Kelip">
+  <meta property="og:description" content="Perkataan Mandarin pertama untuk umur 4 hingga 5 tahun. First Mandarin words, with help in English and Bahasa Melayu. Free, with no ads.">
+  <meta property="og:image" content="https://tamtamcoding.github.io/cahaya-kecil/chinese/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../learning-game/firefly.svg">
+  <link rel="apple-touch-icon" href="../learning-game/firefly-180.png">
+  <link rel="stylesheet" href="../english/style.css">
+  <link rel="stylesheet" href="../languages/style.css">
+  <script defer src="../learning-game/sound.js"></script>
+  <script defer src="../stories/art.js"></script>
+  <script defer src="../languages/words.js"></script>
+  <script defer src="../languages/languages.js"></script>
+</head>
+<body>
+  <header>
+    <button id="home" class="round"><span aria-hidden="true">🏠</span></button>
+    <button id="sound" class="round"><span aria-hidden="true"></span></button>
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button data-lang="en" aria-label="English">EN</button>
+      <button data-lang="ms" aria-label="Bahasa Melayu">BM</button>
+    </div>
+  </header>
+
+  <main>
+    <button id="needs-sound" hidden><span aria-hidden="true">🔔</span> <span></span></button>
+
+    <section id="screen-menu">
+      <div class="hello"><span class="kelip" aria-hidden="true"></span><h1 id="title" tabindex="-1"></h1></div>
+      <div id="topics"></div>
+    </section>
+
+    <section id="screen-learn" hidden>
+      <button id="card" lang="zh"><span id="card-pic" aria-hidden="true"></span><b id="card-word"></b><span id="card-line" lang="zh-Latn"></span><i id="card-meaning"></i></button>
+      <div id="words"></div>
+      <button id="start" class="big"><span aria-hidden="true">▶</span> <span data-text="play"></span></button>
+    </section>
+
+    <section id="screen-play" hidden>
+      <div id="progress" role="img"></div>
+      <div class="ask"><h1 id="prompt" tabindex="-1" lang="zh"></h1><button id="speak" class="round"><span aria-hidden="true">🔊</span></button></div>
+      <p id="meaning"></p>
+      <div id="picture" aria-hidden="true"></div>
+      <div id="answers"></div>
+      <p id="feedback" role="status" lang="zh"></p>
+    </section>
+
+    <section id="screen-end" hidden>
+      <span class="kelip" aria-hidden="true"></span>
+      <div id="stars" role="img"></div>
+      <h1 id="end-title" tabindex="-1" data-text="done"></h1>
+      <div class="end-buttons">
+        <button id="again" class="big"><span aria-hidden="true">🔁</span> <span data-text="again"></span></button>
+        <button id="more" class="big plain" data-text="more"></button>
+      </div>
+      <p class="tip"><strong data-text="tipLabel"></strong><span id="tip"></span></p>
+    </section>
+  </main>
+</body>
+</html>
