@@ -15,7 +15,7 @@ A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight game
 
 The title is a big play button that mixes all eight games at the child's level, and brings back the two they find hardest.
 
-After the first visit it also opens without internet. On a phone, use **Add to Home Screen** to open it like an app.
+After the first visit it opens straight away, even on a weak signal or without internet. Updates are fetched quietly and show the next time it is opened. On a phone, use **Add to Home Screen** to open it like an app.
 
 There is also a story to read together, **Kelip and the Lost Light / Kelip dan Cahaya yang Hilang**. The wind breaks Kelip's light into ten little lights. The child finds 1, 2, 3 and 4 of them hiding under lily pads, stones, grass and leaves, then counts all 10. The device can read it aloud, with a voice for each friend and the words lighting up, or a grown-up can. Every page has something to talk about or say together.
 
@@ -51,7 +51,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en`, `node tests/friends.test.cjs phone en` `node tests/english.test.cjs phone en` `node tests/jawi.test.cjs phone en` and `node tests/languages.test.cjs phone zh en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/speed.test.cjs` checks that saved sections open at once and sentences are never cut off. `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 
@@ -64,6 +64,6 @@ With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs p
 - `english/words.js`: the English words, their Malay meanings and pictures, and what Kelip says. `english.js` runs the section
 - `jawi/letters.js`: the Jawi letters, words and pictures. `jawi.js` runs the section. The font is a small cut of Noto Naskh Arabic (SIL Open Font License)
 - `languages/words.js`: the Chinese and Hindi words and sentences. `languages.js` runs both sections, and `chinese/` and `hindi/` hold a page for each
-- `learning-game/offline.js`: saves the story and the language sections for use without internet
+- `learning-game/offline.js`: saves every section on the device, so it opens quickly and works without internet
 - `learning-game/sound.js`: notes and voice, shared by the games and the stories
 - `learning-game/night.js`: the crickets, water and frog, shared by the home page and the game menu

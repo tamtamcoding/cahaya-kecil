@@ -218,7 +218,7 @@ $('sound').addEventListener('click', () => {
 $('play').addEventListener('click', event => {
   if (!soundOn || !AudioContextClass || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  setTimeout(() => { location.href = $('play').href; }, 650);
+  setTimeout(() => { location.href = $('play').href; }, 400);
   $('lights').classList.add('glow');
   startSound();
   croak(audio);

@@ -264,7 +264,7 @@ const ask = () => say([{ text: promptText(), rate: SLOW }]);
 function respond(text, repeat) {
   $('feedback').textContent = text;
   hush();
-  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 450);
+  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 300);
 }
 
 function answer(button, name) {
@@ -283,7 +283,7 @@ function answer(button, name) {
   all('.answer').forEach(b => { b.disabled = true; });
   notes.right();
   respond(`${name === 'no' ? 'Bukan' : 'Ya'}! ${truthAbout(name)}`, false);
-  nextTimer = setTimeout(next, 3000);
+  whenQuiet(next, 1700, (what, wait) => { nextTimer = setTimeout(what, wait); });
 }
 
 function next() {
@@ -312,13 +312,18 @@ function finish() {
 const board = $('pad');
 const pen = board.getContext('2d');
 const SIZE = board.width;
-const layer = () => Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }).getContext('2d', { willReadFrequently: true });
-const shape = layer(); // the whole letter
+const layer = options => Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }).getContext('2d', options);
+const shape = layer({ willReadFrequently: true }); // the whole letter
+const dim = layer(); // the same letter before it is lit
+const gold = layer(); // and after
+const glow = layer(); // the part that is lit so far
 const light = layer(); // where the finger has been
-let points = []; // spots spread over the letter that need to be touched
+let points = []; // spots spread over the letter that need to be touched: [across, down, touched]
+let redraw = 0;
 let lastSpot = null;
 let traced = false;
 const ENOUGH = 0.9;
+const BRUSH = 46;
 
 function startWriting() {
   round = LESSONS[lesson].letters;
@@ -355,12 +360,20 @@ function preparePad(letter) {
   shape.setTransform(1, 0, 0, 1, 0, 0);
   const { data } = shape.getImageData(0, 0, SIZE, SIZE);
   points = [];
-  for (let y = 4; y < SIZE; y += 8) for (let x = 4; x < SIZE; x += 8) if (data[(y * SIZE + x) * 4 + 3] > 200) points.push([x, y]);
+  for (let y = 4; y < SIZE; y += 8) for (let x = 4; x < SIZE; x += 8) if (data[(y * SIZE + x) * 4 + 3] > 200) points.push([x, y, false]);
+  for (const [copy, colour] of [[dim, '#4a5fae'], [gold, '#ffd95a']]) {
+    copy.globalCompositeOperation = 'copy';
+    copy.drawImage(shape.canvas, 0, 0);
+    copy.globalCompositeOperation = 'source-in';
+    copy.fillStyle = colour;
+    copy.fillRect(0, 0, SIZE, SIZE);
+  }
   wipe();
 }
 
 function wipe() {
   light.clearRect(0, 0, SIZE, SIZE);
+  for (const point of points) point[2] = false;
   lastSpot = null;
   traced = false;
   $('write-next').classList.add('plain');
@@ -369,35 +382,37 @@ function wipe() {
 }
 
 function drawPad() {
-  const glow = layer();
+  redraw = 0;
+  glow.globalCompositeOperation = 'copy';
   glow.drawImage(light.canvas, 0, 0);
   glow.globalCompositeOperation = 'source-in';
-  glow.drawImage(shape.canvas, 0, 0);
-  glow.fillStyle = '#ffd95a';
-  glow.fillRect(0, 0, SIZE, SIZE);
-  const dim = layer();
-  dim.drawImage(shape.canvas, 0, 0);
-  dim.globalCompositeOperation = 'source-in';
-  dim.fillStyle = '#4a5fae';
-  dim.fillRect(0, 0, SIZE, SIZE);
+  glow.drawImage(gold.canvas, 0, 0);
   pen.clearRect(0, 0, SIZE, SIZE);
   pen.drawImage(dim.canvas, 0, 0);
   pen.drawImage(glow.canvas, 0, 0);
+}
+
+// How far a spot is from the line the finger just drew.
+function distance([x, y], [ax, ay], [bx, by]) {
+  const [dx, dy] = [bx - ax, by - ay];
+  const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - along * dx, y - ay - along * dy);
 }
 
 function paint(event) {
   if (traced) return;
   const box = board.getBoundingClientRect();
   const spot = [((event.clientX - box.left) / box.width) * SIZE, ((event.clientY - box.top) / box.height) * SIZE];
-  light.lineWidth = 46;
+  const from = lastSpot || spot;
+  light.lineWidth = BRUSH;
   light.lineCap = 'round';
   light.beginPath();
-  light.moveTo(...(lastSpot || spot));
+  light.moveTo(...from);
   light.lineTo(...spot);
   light.stroke();
   lastSpot = spot;
-  const { data } = light.getImageData(0, 0, SIZE, SIZE);
-  const touched = points.filter(([x, y]) => data[(y * SIZE + x) * 4 + 3] > 0).length;
+  for (const point of points) if (!point[2] && distance(point, from, spot) <= BRUSH / 2) point[2] = true;
+  const touched = points.filter(point => point[2]).length;
   if (points.length && touched / points.length >= ENOUGH) {
     traced = true;
     light.fillRect(0, 0, SIZE, SIZE);
@@ -406,7 +421,8 @@ function paint(event) {
     notes.right();
     soon(sayName, 500);
   }
-  drawPad();
+  // Fingers move faster than the screen can draw, so draw once for each screen refresh.
+  redraw ||= requestAnimationFrame(drawPad);
 }
 board.addEventListener('pointerdown', event => {
   try { board.setPointerCapture(event.pointerId); } catch { /* already lifted */ }

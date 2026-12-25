@@ -211,7 +211,7 @@ const ask = () => say([{ text: promptText(), rate: SLOW }]);
 function respond(text, repeat) {
   $('feedback').textContent = text;
   hush();
-  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 450);
+  soon(() => say([{ text, rate: SLOW }, ...(repeat ? [{ text: promptText(), rate: SLOW }] : [])]), 300);
 }
 
 function answer(button, name) {
@@ -230,7 +230,7 @@ function answer(button, name) {
   all('.answer').forEach(b => { b.disabled = true; });
   notes.right();
   respond(`${name === 'no' ? course.wrong : course.right} ${truthAbout(name)}`, false);
-  nextTimer = setTimeout(next, 3000);
+  whenQuiet(next, 1700, (what, wait) => { nextTimer = setTimeout(what, wait); });
 }
 
 function next() {
