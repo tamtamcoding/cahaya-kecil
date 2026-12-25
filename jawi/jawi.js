@@ -162,7 +162,7 @@ function drawText() {
   $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
   // These letters are for listening to, so say so when nothing can be heard.
   $('needs-sound').hidden = screen === 'end' || mightSpeak();
-  $('needs-sound').lastElementChild.textContent = soundOn ? t.noVoice : t.needsSound;
+  $('needs-sound').lastElementChild.textContent = !soundOn ? t.needsSound : synth ? t.noVoice : OPEN_IN[helper];
   $('needs-sound').firstElementChild.textContent = soundOn ? '💬' : '🔔';
   for (const id of ['speak', 'write-speak']) {
     $(id).hidden = !mightSpeak();

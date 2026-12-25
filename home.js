@@ -14,6 +14,7 @@ const TEXT = {
     headline: 'Every little light can learn to count.',
     intro: 'Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5.',
     play: 'Play now', stories: 'Stories', languages: 'Languages',
+    openIn: 'To hear the voices, open this page in Chrome or Safari.',
     tap: 'Tap the fireflies to light them up', all: 'All 10 are glowing! Tap to start again', light: 'Firefly', sound: 'Sound',
     gamesTitle: 'Eight games to grow with',
     games: ['Count up to 20', 'Match a number to a group', 'Find the missing number', 'See which has more', 'Add two groups', 'Take some away', 'Work out what comes next', 'Name the shapes'],
@@ -42,6 +43,7 @@ const TEXT = {
     headline: 'Setiap cahaya kecil boleh belajar mengira.',
     intro: 'Permainan matematik, cerita, Jawi dan perkataan pertama dalam Bahasa Inggeris, Cina dan Hindi. Percuma untuk umur 4 hingga 5 tahun.',
     play: 'Main sekarang', stories: 'Cerita', languages: 'Bahasa',
+    openIn: 'Untuk dengar suara, buka laman ini di Chrome atau Safari.',
     tap: 'Sentuh kelip-kelip untuk menyalakannya', all: 'Semua 10 menyala! Sentuh untuk mula semula', light: 'Kelip-kelip', sound: 'Bunyi',
     gamesTitle: 'Lapan permainan untuk si kecil',
     games: ['Kira hingga 20', 'Padankan nombor dengan kumpulan', 'Cari nombor yang hilang', 'Lihat mana lebih banyak', 'Tambah dua kumpulan', 'Tolak sebahagian', 'Teka apa yang seterusnya', 'Namakan bentuk'],
@@ -224,9 +226,20 @@ $('play').addEventListener('click', event => {
   croak(audio);
 });
 // Coming back with the back button.
-window.addEventListener('pageshow', () => $('lights').classList.remove('glow'));
+window.addEventListener('pageshow', event => {
+  $('lights').classList.remove('glow');
+  if (!event.persisted) return;
+  // The language or sound may have been changed in a game since.
+  try {
+    if (TEXT[localStorage.getItem(KEY)]) lang = localStorage.getItem(KEY);
+    soundOn = localStorage.getItem(SOUND_KEY) !== 'off';
+  } catch { /* private mode */ }
+  draw();
+});
 
 if (FEEDBACK_LINK) all('.feedback').forEach(node => { node.href = FEEDBACK_LINK; node.hidden = false; });
+// Links opened inside apps like Facebook often have no voice at all.
+$('open-in').hidden = Boolean(window.speechSynthesis);
 if (COFFEE_LINK) {
   $('coffee').href = COFFEE_LINK;
   $('support').hidden = false;

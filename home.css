@@ -48,6 +48,7 @@ h1 { font-size: clamp(36px, 5vw, 58px); }
 }
 .ways { display: flex; flex-wrap: wrap; gap: 10px; }
 .words .story { padding-inline: 28px; background: var(--leaf); color: #fff; }
+.words #open-in { margin: 16px 0 0; color: var(--glow); font-size: 17px; }
 .play:active, #coffee:active { transform: translateY(3px); }
 
 .scene { position: relative; min-width: 0; }

@@ -78,23 +78,35 @@ function realisticVoice() {
 
   // An update is fetched quietly, and is there the next time.
   const game = sections[0];
-  const version = async () => {
+  // Opens the game, says which version showed, then waits until the saved copy is `saved`.
+  // If it should never change, `saved` is left out and it waits long enough for a mistake to show.
+  const visit = async saved => {
     const { page } = await opened(game);
     const seen = await page.evaluate(() => window.newVersion || 0);
-    await page.waitForTimeout(2600);
+    if (saved === undefined) await page.waitForTimeout(4000);
+    else {
+      const isSaved = () => page.evaluate(async wanted => {
+        const copy = await caches.match(new URL('game.js', location.href).href);
+        return (await copy.text()).includes('window.newVersion') === Boolean(wanted);
+      }, saved);
+      for (const end = Date.now() + 15000; !await isSaved();) {
+        assert(Date.now() < end, 'the update was never saved');
+        await page.waitForTimeout(200);
+      }
+    }
     await page.close();
     return seen;
   };
   edit = ['/learning-game/game.js', '\nwindow.newVersion = 1;'];
-  assert.equal(await version(), 0);
-  assert.equal(await version(), 1);
+  assert.equal(await visit(1), 0, 'the saved copy should show first');
+  assert.equal(await visit(1), 1, 'the update should show the next time');
   // If one file can't be fetched, all the old ones stay, so versions are never mixed.
   edit = ['/learning-game/style.css', null];
-  await version();
-  assert.equal(await version(), 1);
+  await visit();
+  assert.equal(await visit(), 1, 'a failed update should change nothing');
   edit = null;
-  await version();
-  assert.equal(await version(), 0);
+  await visit(0);
+  assert.equal(await visit(0), 0, 'the next good update should arrive');
 
   // Right answers, one after another, by a child who waits for each sentence to finish.
   const answers = async (folder, open, right) => {

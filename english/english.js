@@ -3,13 +3,13 @@
 const TEXT = {
   en: {
     title: 'English with Kelip', says: 'Kelip says', saysHint: 'Listen and move!', play: 'Play', did: 'I did it!',
-    done: 'Well done!', again: 'Play again', more: 'More words', tipLabel: 'For grown-ups', needsSound: 'Turn the sound on to hear the words',
+    done: 'Well done!', again: 'Play again', more: 'More words', tipLabel: 'For grown-ups', needsSound: 'Turn the sound on to hear the words', noVoice: 'No English voice here. Please read aloud.',
     home: 'Cahaya Kecil home page', back: 'Back to all the words', sound: 'Sound', speak: 'Listen',
     progress: (n, of) => `Question ${n} of ${of}`, stars: n => `${n} of 3 stars`, saysTip: 'Take turns. Let your child be Kelip and tell you what to do!',
   },
   ms: {
     title: 'Belajar Inggeris dengan Kelip', says: 'Kelip kata', saysHint: 'Dengar dan buat!', play: 'Main', did: 'Dah buat!',
-    done: 'Syabas!', again: 'Main lagi', more: 'Perkataan lain', tipLabel: 'Untuk ibu bapa', needsSound: 'Hidupkan bunyi untuk dengar perkataan',
+    done: 'Syabas!', again: 'Main lagi', more: 'Perkataan lain', tipLabel: 'Untuk ibu bapa', needsSound: 'Hidupkan bunyi untuk dengar perkataan', noVoice: 'Tiada suara Inggeris. Tolong bacakan, ya.',
     home: 'Laman utama Cahaya Kecil', back: 'Kembali ke semua perkataan', sound: 'Bunyi', speak: 'Dengar',
     progress: (n, of) => `Soalan ${n} daripada ${of}`, stars: n => `${n} daripada 3 bintang`, saysTip: 'Bergilir-gilir. Biar anak jadi Kelip dan beri arahan kepada anda!',
   },
@@ -127,7 +127,9 @@ function drawText() {
   $('sound').setAttribute('aria-pressed', soundOn);
   $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
   // These words are for listening to, so say so when nothing can be heard.
-  $('needs-sound').hidden = soundOn || screen === 'end';
+  $('needs-sound').hidden = screen === 'end' || mightSpeak();
+  $('needs-sound').lastElementChild.textContent = !soundOn ? t.needsSound : synth ? t.noVoice : OPEN_IN[helper];
+  $('needs-sound').firstElementChild.textContent = soundOn ? '💬' : '🔔';
   for (const id of ['speak', 'says-speak']) {
     $(id).hidden = !mightSpeak();
     $(id).setAttribute('aria-label', t.speak);
@@ -333,7 +335,7 @@ function switchSound() {
   if (soundOn) notes.right();
 }
 $('sound').addEventListener('click', switchSound);
-$('needs-sound').addEventListener('click', switchSound);
+$('needs-sound').addEventListener('click', () => { if (!soundOn) switchSound(); });
 // Some browsers load their voices a moment after the page.
 synth?.addEventListener?.('voiceschanged', drawText);
 addEventListener('online', drawText);
