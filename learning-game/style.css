@@ -241,7 +241,7 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   border-radius: 50%;
   background: #7fd8a4;
   color: var(--ink);
-  font-size: 20px;
+  font-size: min(20px, calc((100vw - 64px) / var(--cells) * .6));
   font-weight: 700;
 }
 .pad.here { background: var(--glow); }
@@ -314,6 +314,21 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 .corners .corner::before { content: ""; position: absolute; inset: 15px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 3px var(--ink); }
 .corners .corner[data-n]::before { display: none; }
 .corners .corner[data-n]::after { inset: 8px; min-width: 0; font-size: 20px; line-height: 32px; }
+
+/* Numbers past 10: a block of ten, then the rest */
+.tens { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; }
+.joined { display: flex; align-items: center; gap: 12px; }
+#screen-play.many .panel .items { font-size: clamp(25px, min(7.6vw, 4.8vh), 44px); }
+#screen-play.many .groups .answer .items { font-size: clamp(20px, 2.6vw, 30px); }
+#screen-play.many .pair .answer .items { font-size: min(clamp(18px, 3.6vh, 32px), calc((50vw - 48px) / 6.4)); gap: .1em 0; }
+#screen-play.many .take .panel:not(.pond) { padding-block: 12px; }
+#screen-play.many .take .panel .items { font-size: clamp(23px, min(7.2vw, 4.3vh), 44px); }
+#screen-play.many .numbers .answer { font-size: 50px; }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  #screen-play.many .numbers .answer { min-height: 84px; }
+  #screen-play.many:has(.missing) #prompt { font-size: 23px; }
+}
 
 .answer:active, .game:active { transform: translateY(4px); }
 .answer.wrong { box-shadow: none; animation: shake .35s; }
@@ -434,6 +449,12 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   .panel.pond { padding: 42px 14px 8px; }
   .pad { width: min(44px, calc((100vw - 260px) / var(--cells))); height: 34px; }
   .frog { bottom: 20px; }
+  #screen-play.many .take .panel:not(.pond) { padding-block: 8px; }
+  #screen-play.many :is(.panel, .take .panel) .items { font-size: 26px; }
+  #screen-play.many .groups .answer .items { font-size: 17px; }
+  #screen-play.many .pair .answer .items { font-size: 26px; }
+  #screen-play.many .numbers .answer { font-size: 42px; }
+  .tens { gap: 6px 14px; }
   #prompt { font-size: 26px; }
   .panel { padding: 8px 18px; border-radius: 24px; }
   .panel .items { font-size: 36px; }
