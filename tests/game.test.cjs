@@ -12,10 +12,13 @@ const other = lang === 'en' ? 'ms' : 'en';
 function checkQuestions() {
   const sidesOk = { rectangle: ['square'], oval: ['circle'] };
   for (const name of Object.keys(GAMES)) for (let at = 0; at < LEVELS; at++) {
+    let before = [];
     let last;
+    const seen = {};
     const places = new Set();
     for (let i = 0; i < 1500; i++) {
-      const q = makeQuestion(name, at, 'x', last);
+      const q = makeQuestion(name, at, 'x', before);
+      before = remember(before, q);
       const fail = why => { throw Error(`${name} level ${at}: ${why} ${JSON.stringify(q)}`); };
       if (q.key === last) fail('repeated');
       last = q.key;
@@ -23,7 +26,7 @@ function checkQuestions() {
       if (q.choices.length !== n || new Set(q.choices).size !== n) fail('choices');
       if (!q.choices.includes(q.answer)) fail('no answer');
       if (name === 'count' || name === 'find' || name === 'add') {
-        const [min, max] = NUMBER_LEVELS[at];
+        const [min, max] = (name === 'add' ? SUM_LEVELS : NUMBER_LEVELS)[at];
         if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
       }
       if (name === 'take' && (q.total - q.gone !== q.answer || q.gone < 1 || q.answer < 1 || q.total > MAX)) fail('answer');
@@ -36,6 +39,11 @@ function checkQuestions() {
       }
       if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > MAX)) fail('range');
       if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
+      if (name === 'shapes') {
+        seen[q.kind] = (seen[q.kind] || 0) + 1;
+        if (q.kind === 'corners' && q.answer !== { triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6 }[q.shape]) fail('corners');
+        if (q.kind === 'thing' && q.choices.some((c, k) => !THINGS[c][q.things[k]] || !TEXT.en.thing[q.things[k]] || !TEXT.ms.thing[q.things[k]])) fail('thing');
+      }
       if (name === 'shapes' && q.choices.some(c => c !== q.answer && sidesOk[q.answer]?.includes(c))) fail('unfair');
       if (name === 'pattern') {
         // Exactly one choice may fit a repeating unit of 2 or 3 that is seen in full before the gap.
@@ -48,6 +56,8 @@ function checkQuestions() {
         places.add(q.answer);
       }
     }
+    // Every kind of shape question comes up about as often as the others.
+    if (name === 'shapes' && (Object.keys(seen).length !== (at ? 3 : 2) || Math.min(...Object.values(seen)) < 1500 / (at ? 3 : 2) * 0.8)) throw Error('shapes kinds ' + JSON.stringify(seen));
     if (name === 'pattern' && places.size < 2) throw Error('pattern answer is always the same');
   }
 }
@@ -267,7 +277,16 @@ async function checkHomePage(page, context, picture) {
       const prompt = await page.textContent('#prompt');
       if (game === 'shapes') {
         const level = await page.evaluate(() => level);
-        assert.equal(await page.isVisible('.model'), lang === 'ms' || level < 2);
+        const kind = await page.evaluate(() => question.kind);
+        assert.equal(await page.isVisible('.model'), kind !== 'corners' && (lang === 'ms' || level < 2));
+        if (kind === 'corners') {
+          const corners = page.locator('.corner');
+          assert.equal(await corners.count(), answer);
+          for (let k = 0; k < answer; k++) await corners.nth(k).click();
+          assert.match(await page.textContent('#feedback'), new RegExp(`\\b${answer}\\b`));
+          await fits('corners');
+        }
+        if (shots) await shot(`shapes-${kind}`);
       }
       if (game === 'more') {
         const sizes = await page.$$eval('.answer', l => l.map(b => b.querySelectorAll('.item').length));
@@ -312,7 +331,7 @@ async function checkHomePage(page, context, picture) {
           if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, -1), cells.filter(c => c !== '?'));
         }
         if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
-        if (game === 'shapes') assert(await page.isVisible('.model'));
+        if (game === 'shapes') assert.equal(await page.isVisible('.model'), await page.evaluate(() => question.kind !== 'corners'));
         if (i === misses - 1) await shot(`${game}-explained`);
       } else if (['count', 'add', 'take'].includes(game) && i === 9) {
         const things = page.locator('#picture .item:not(.leaving)');
@@ -409,6 +428,7 @@ async function checkHomePage(page, context, picture) {
   await page.click('#sound');
   await page.evaluate(() => { said.length = 0; notes = 0; });
   await page.click('.game[data-game=shapes]');
+  while (await page.evaluate(() => question.kind === 'corners')) { await page.click('#home'); await page.click('.game[data-game=shapes]'); }
   assert(await page.isVisible('.model'));
   await tap(false);
   assert.deepEqual(await page.evaluate(() => [said.length, notes]), [0, 0]);
