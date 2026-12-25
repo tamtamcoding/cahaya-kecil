@@ -86,6 +86,22 @@ h1 { font-size: clamp(23px, 6vw, 34px); line-height: 1.22; }
 .reading { background: var(--leaf); box-shadow: 0 0 0 4px var(--leaf); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .word { cursor: pointer; border-radius: 6px; }
 .word.now { background: var(--glow); color: var(--ink); box-shadow: 0 0 0 2px var(--glow); }
+/* Words to choose between, or to practise at the end */
+#bubbles { display: grid; gap: 8px; width: 100%; max-width: 520px; }
+.bubble { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border-radius: 28px 28px 28px 6px; background: var(--white); color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.2; text-align: left; transition: background .2s; }
+.bubble > :first-child { flex: none; font-size: 28px; line-height: 1; }
+.bubble.reading { background: var(--glow); box-shadow: 0 0 0 4px var(--glow); }
+.bubble:disabled { opacity: .4; cursor: default; }
+#bubbles.keep { grid-template-columns: repeat(4, 1fr); }
+.keep .bubble { flex-direction: column; justify-content: center; gap: 4px; min-height: 74px; padding: 6px 4px; border-radius: 20px; font-size: 14px; text-align: center; }
+.friend.shy svg { transform: scale(.84); filter: saturate(.45); transform-origin: 50% 90%; transition: transform .4s, filter .4s; }
+.thing { position: absolute; translate: -50% -50%; font-size: clamp(30px, 9vmin, 60px); font-style: normal; line-height: 1; }
+/* Each speaker gets a line, so it reads like a conversation */
+.choosing .speech { display: block; width: fit-content; margin: 2px auto; }
+/* Room for the bubbles */
+.choosing #scene { width: min(100%, 720px, calc((100dvh - 484px) * 4 / 3)); }
+[data-page="cover"] .choosing #scene { width: min(100%, 720px, calc((100dvh - 566px) * 4 / 3)); }
+[data-page="cover"] .choosing h1 { font-size: clamp(25px, 6vw, 40px); }
 /* Said aloud by screen readers. Everyone else sees the row of lights. */
 #found { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #ask { padding: 2px 8px; color: #cfd9ff; font-size: 18px; line-height: 1.35; text-wrap: balance; }
@@ -120,6 +136,7 @@ h1 { font-size: clamp(23px, 6vw, 34px); line-height: 1.22; }
 @keyframes gust { 0% { stroke-dashoffset: 260; } 60%, 100% { stroke-dashoffset: 0; } }
 
 @media (max-width: 480px) {
+  .choosing #scene { width: min(100%, calc((100dvh - 452px) * 4 / 3)); }
   header { padding: 8px 12px; }
   main { gap: 10px; padding-bottom: 10px; }
   .place svg { border-radius: 0; }
@@ -131,6 +148,13 @@ h1 { font-size: clamp(23px, 6vw, 34px); line-height: 1.22; }
   #scene { width: min(100%, calc((100dvh - 336px) * 4 / 3)); }
   .place svg { border-radius: 20px; }
   .words { gap: 6px; padding: 0 14px; }
+  .choosing #scene { width: min(100%, calc((100dvh - 402px) * 4 / 3)); }
+  [data-page="cover"] .choosing #scene { width: calc((100dvh - 470px) * 4 / 3); }
+  [data-page="cover"] .choosing h1 { font-size: 21px; }
+  .bubble { min-height: 46px; padding: 6px 12px; font-size: 16px; }
+  .bubble > :first-child { font-size: 22px; }
+  #bubbles { gap: 6px; }
+  .keep .bubble { min-height: 58px; font-size: 12px; }
   h1 { font-size: 20px; }
   [data-page="cover"] h1 { font-size: 27px; }
   #ask { font-size: 16px; }
@@ -151,6 +175,14 @@ h1 { font-size: clamp(23px, 6vw, 34px); line-height: 1.22; }
   #scene { width: min(54%, calc(100dvh * 4 / 3)); }
   .place svg { border-radius: 0; }
   .words { flex: 1; padding: 62px 16px 10px; gap: 7px; }
+  .choosing #scene, [data-page="cover"] .choosing #scene { width: min(44%, calc(100dvh * 4 / 3)); }
+  .choosing .words { gap: 5px; padding-top: 56px; }
+  .choosing h1 { font-size: 19px !important; }
+  .bubble { min-height: 44px; padding: 5px 12px; font-size: 16px; }
+  .bubble > :first-child { font-size: 22px; }
+  #bubbles { gap: 6px; }
+  .keep .bubble { min-height: 50px; gap: 2px; padding: 3px; font-size: 12px; }
+  .choosing .big { min-height: 42px; padding-block: 5px; }
   [data-page="inside"] .words { align-self: stretch; }
   h1 { font-size: 22px; }
   [data-page="cover"] h1 { font-size: 27px; }
