@@ -8,8 +8,8 @@ A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight game
 | Find / Cari | Matching a number to a group |
 | Order / Turutan | Number order, forwards and backwards |
 | More / Banding | Comparing two groups |
-| Add / Tambah | Adding two groups, up to 10 |
-| Take away / Tolak | Taking some away, from up to 10 |
+| Add / Tambah | Joining two groups, and hopping a frog forward along the numbers |
+| Take away / Tolak | Counting what is left, hopping a frog back, and later finding how many went away |
 | Patterns / Pola | Working out what comes next |
 | Shapes / Bentuk | Naming shapes, spotting them in real things, and counting corners |
 

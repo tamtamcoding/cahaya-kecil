@@ -29,7 +29,14 @@ function checkQuestions() {
         const [min, max] = (name === 'add' ? SUM_LEVELS : NUMBER_LEVELS)[at];
         if (q.parts.reduce((a, b) => a + b) !== q.answer || q.answer < min || q.answer > max) fail('answer');
       }
-      if (name === 'take' && (q.total - q.gone !== q.answer || q.gone < 1 || q.answer < 1 || q.total > MAX)) fail('answer');
+      if (name === 'take' && (q.total - q.gone !== q.left || q.answer !== (q.kind === 'missing' ? q.gone : q.left) || q.gone < 1 || q.left < 1 || q.total > MAX)) fail('answer');
+      if (name === 'take' && q.kind === 'missing' && at < 2) fail('too hard');
+      if (name === 'take' || name === 'add') {
+        const [a, sign, b, , c] = q.sum.map(x => (x === '?' ? q.answer : x));
+        if (q.sum.filter(x => x === '?').length !== 1 || (sign === '+' ? a + b : a - b) !== c) fail('sum');
+        const lands = q.hop.from + q.hop.step * q.hop.by;
+        if (q.kind === 'hop' && (lands !== q.answer || Math.max(lands, q.hop.from) > q.hop.max || lands < 1)) fail('hop');
+      }
       if (name === 'order') {
         const shown = q.cells.map((x, k) => (k === q.gap ? q.answer : x));
         const step = shown[1] - shown[0];
@@ -39,6 +46,7 @@ function checkQuestions() {
       }
       if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > MAX)) fail('range');
       if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
+      if (q.kind && name !== 'shapes') seen[q.kind] = (seen[q.kind] || 0) + 1;
       if (name === 'shapes') {
         seen[q.kind] = (seen[q.kind] || 0) + 1;
         if (q.kind === 'corners' && q.answer !== { triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6 }[q.shape]) fail('corners');
@@ -58,6 +66,7 @@ function checkQuestions() {
     }
     // Every kind of shape question comes up about as often as the others.
     if (name === 'shapes' && (Object.keys(seen).length !== (at ? 3 : 2) || Math.min(...Object.values(seen)) < 1500 / (at ? 3 : 2) * 0.8)) throw Error('shapes kinds ' + JSON.stringify(seen));
+    if ((name === 'take' || name === 'add') && (Object.keys(seen).length !== (name === 'take' && at >= 2 ? 3 : 2) || Math.min(...Object.values(seen)) < 300)) throw Error(name + ' kinds ' + JSON.stringify(seen));
     if (name === 'pattern' && places.size < 2) throw Error('pattern answer is always the same');
   }
 }
@@ -293,9 +302,25 @@ async function checkHomePage(page, context, picture) {
         assert.equal(answer, (/fewer|sedikit/.test(prompt) ? Math.min : Math.max)(...sizes));
         if (lang === 'ms') assert.match(prompt, /banyak/); // no voice, so never the hard-to-see question
       }
-      if (game === 'take') {
-        const [total, gone] = prompt.match(/\d+/g).map(Number);
-        assert.equal(total - gone, answer);
+      const kind = await page.evaluate(() => question.kind);
+      if (game === 'take' || game === 'add') {
+        assert.equal(await page.locator('.sum .blank').textContent(), '?');
+        if (shots) await shot(`${game}-${kind}`);
+      }
+      if (kind === 'hop') {
+        const { by, from } = await page.evaluate(() => question.hop);
+        assert.equal(Number(prompt.match(/\d+/)[0]), by);
+        assert.equal(await page.textContent('.pad.here'), String(from));
+        if (i % 2) {
+          for (let k = 0; k <= by; k++) await page.click('.frog', { force: true }); // one tap too many does nothing
+          assert.equal(await page.textContent('.pad.here'), String(answer));
+          assert.match(await page.textContent('#feedback'), new RegExp(`\\b${answer}\\b`));
+          await fits(`${game} hopped`);
+        }
+      } else if (game === 'take') {
+        const [total, second] = prompt.match(/\d+/g).map(Number);
+        assert.equal(total - second, answer);
+        const gone = kind === 'missing' ? answer : second;
         assert.equal(await page.locator('#picture .item').count(), total);
         assert.equal(await page.locator('.leaving').count(), gone);
         assert.equal(await page.locator('.gone').count(), 0); // everything is shown first
@@ -305,7 +330,8 @@ async function checkHomePage(page, context, picture) {
           assert.equal(await page.locator('.gone').count(), gone);
           assert(await page.evaluate(() => notes) >= gone);
           await page.locator('.gone').first().click();
-          assert.equal(await page.locator('.item[data-n]').count(), 0); // what has gone can't be counted
+          assert.equal(await page.locator('.item[data-n]').count(), kind === 'missing' ? 1 : 0); // what has gone can only be counted when it is the question
+          if (kind === 'missing') await page.evaluate(() => { counted = 0; all('.item').forEach(x => delete x.dataset.n); });
         }
       }
       if (i < misses) {
@@ -317,7 +343,10 @@ async function checkHomePage(page, context, picture) {
         await fits(`${game} missed`);
         await page.clock.runFor(20000);
         assert.equal(await page.evaluate(() => busy), false);
-        if (['count', 'add', 'take', 'find'].includes(game)) {
+        if (kind === 'hop') {
+          assert.equal(await page.textContent('.pad.here'), String(answer));
+          if (lang === 'en') assert.deepEqual((await page.evaluate(() => said)).slice(1, -1), Array.from({ length: await page.evaluate(() => question.hop.by) }, (_, k) => `${k + 1}`));
+        } else if (['count', 'add', 'take', 'find'].includes(game)) {
           const n = await page.locator('.item[data-n]').count();
           if (game === 'add' || game === 'take') assert.equal(n, answer);
           assert.match(await page.textContent('#feedback'), new RegExp(`\\b${n}\\b`));
@@ -333,8 +362,8 @@ async function checkHomePage(page, context, picture) {
         if (game === 'pattern') assert(await page.evaluate(() => notes >= 2 + 2 * (question.cells.length - 1)));
         if (game === 'shapes') assert.equal(await page.isVisible('.model'), await page.evaluate(() => question.kind !== 'corners'));
         if (i === misses - 1) await shot(`${game}-explained`);
-      } else if (['count', 'add', 'take'].includes(game) && i === 9) {
-        const things = page.locator('#picture .item:not(.leaving)');
+      } else if (['count', 'add', 'take'].includes(game) && kind !== 'hop' && i === 9) {
+        const things = page.locator(kind === 'missing' ? '#picture .leaving' : '#picture .item:not(.leaving)');
         for (let k = 0; k < answer; k++) { await things.nth(k).click(); await things.nth(k).click(); }
         assert.equal(await things.last().getAttribute('data-n'), String(answer));
         await fits(`${game} touched`);
@@ -356,6 +385,8 @@ async function checkHomePage(page, context, picture) {
       }
       await tap(true);
       if (game === 'order') assert.equal(await page.textContent('.cell.gap'), String(answer));
+      if (game === 'take' || game === 'add') assert.equal(await page.textContent('.sum .blank'), String(answer));
+      if (kind === 'hop') assert.equal(await page.textContent('.pad.here'), String(answer));
       if (i === 5 && (game === 'pattern' || game === 'order')) await shot(`${game}-right`);
       await page.clock.runFor(await page.evaluate(() => GAMES[game].pause + 100));
     }

@@ -218,6 +218,36 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 /* Pictures that have been taken away leave a faint shadow behind. */
 .leaving { transition: opacity .4s, transform .4s; cursor: default; }
 .leaving.gone { opacity: .16; transform: translateY(-.12em) scale(.7); }
+/* When the question is how many went away, the shadows stay big and clear enough to count. */
+.missing .leaving.gone { opacity: 1; transform: none; color: transparent; text-shadow: 0 0 0 rgb(31 42 90 / .28); cursor: pointer; }
+.missing .leaving.gone::after { text-shadow: none; }
+
+/* The question in numbers */
+#picture { flex-wrap: wrap; }
+.sum { flex-basis: 100%; display: flex; justify-content: center; gap: .35em; font-size: 34px; font-weight: 700; line-height: 1.2; }
+.sum .blank { min-width: 1.5em; border-radius: .3em; box-shadow: inset 0 0 0 3px var(--game); text-align: center; }
+.sum .filled { background: #fff3b3; box-shadow: 0 0 18px 4px rgb(255 217 90 / .6); color: var(--ink); }
+
+/* A frog on a row of numbered lily pads */
+.panel.pond { padding: 50px 14px 14px; background: #24408f; }
+.track { position: relative; display: flex; }
+.pad {
+  display: grid;
+  place-items: center;
+  width: min(62px, calc((100vw - 64px) / var(--cells)));
+  height: 40px;
+  border: solid #24408f;
+  border-width: 0 2px;
+  border-radius: 50%;
+  background: #7fd8a4;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+.pad.here { background: var(--glow); }
+.frog { position: absolute; bottom: 24px; width: 48px; height: 50px; margin-left: -24px; padding: 0; background: none; font-size: 38px; line-height: 50px; text-align: center; transition: left .35s; }
+.frog.ready:not(.hop) { animation: invite 1.6s infinite; }
+@keyframes invite { 12% { transform: translateY(-7px); } 24% { transform: none; } }
 .plus { font-size: 52px; font-weight: 700; }
 .big-number { font-size: clamp(90px, 22vh, 150px); font-weight: 700; line-height: 1; }
 
@@ -368,6 +398,9 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   .name { font-size: 18px; }
   .best { min-height: 23px; font-size: 13px; padding: 2px 10px; }
   #screen-play { gap: 10px; }
+  #picture { gap: 8px; }
+  .sum { font-size: 27px; }
+  .panel.pond { padding: 44px 12px 10px; }
   #prompt { font-size: 25px; }
   .big-number { font-size: 60px; }
   #answers { gap: 11px; }
@@ -397,6 +430,10 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
   .name { font-size: 20px; }
   .best { font-size: 14px; min-height: 26px; padding: 2px 8px; }
   #screen-play { gap: 8px; }
+  .sum { flex-basis: auto; margin-left: 14px; font-size: 32px; }
+  .panel.pond { padding: 42px 14px 8px; }
+  .pad { width: min(44px, calc((100vw - 260px) / var(--cells))); height: 34px; }
+  .frog { bottom: 20px; }
   #prompt { font-size: 26px; }
   .panel { padding: 8px 18px; border-radius: 24px; }
   .panel .items { font-size: 36px; }
