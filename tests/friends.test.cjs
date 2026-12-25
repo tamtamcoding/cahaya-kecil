@@ -46,7 +46,10 @@ const other = lang === 'en' ? 'ms' : 'en';
     assert.deepEqual(problems, [], `${name}: ${problems}`);
   };
 
-  await page.goto(`http://127.0.0.1:${server.address().port}/friends/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'home page too wide');
+  await page.click('#friends');
+  await page.waitForSelector('#listen');
   // Every page has all its words in both languages, and the kind words are said again once they are chosen.
   const pages = await page.evaluate(() => {
     for (const [i, p] of STORY.pages.entries()) {

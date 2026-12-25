@@ -30,7 +30,7 @@
         <p data-text="intro">Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5.</p>
         <div class="ways">
           <a class="play" id="play" href="learning-game/" data-text="play">Play now</a>
-          <a class="play story" href="stories/" data-text="stories">Read a story</a>
+          <a class="play story" href="#stories" data-text="stories">Stories</a>
           <a class="play story" href="#languages" data-text="languages">Languages</a>
         </div>
       </div>
@@ -61,12 +61,18 @@
       <h2 data-text="gamesTitle"></h2>
       <ul id="games"></ul>
     </section>
-    <section class="tonight">
+    <section id="stories">
       <h2 data-text="storyTitle"></h2>
-      <a href="stories/">
-        <img src="stories/card.webp" alt="" width="608" height="504" loading="lazy">
-        <span><strong data-text="storyName"></strong><span data-text="storyText"></span></span>
-      </a>
+      <div class="cards wide">
+        <a id="kelip" href="stories/">
+          <img src="stories/card.webp" alt="" width="608" height="504" loading="lazy">
+          <strong data-text="storyName"></strong><span data-text="storyText"></span>
+        </a>
+        <a id="friends" href="friends/">
+          <img src="friends/card.webp" alt="" width="608" height="504" loading="lazy">
+          <strong data-text="friendsName"></strong><span data-text="friendsText"></span>
+        </a>
+      </div>
     </section>
     <section id="languages">
       <h2 data-text="languagesTitle"></h2>
