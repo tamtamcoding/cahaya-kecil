@@ -45,7 +45,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`. Renaming the re
 
 ## Test it
 
-With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en` and `node tests/english.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`).
+With [Playwright](https://playwright.dev) installed: `node tests/game.test.cjs phone en`, `node tests/story.test.cjs phone en` and `node tests/english.test.cjs phone en` (sizes: `phone`, `small`, `landscape`, `tablet`, `desktop`; languages: `en`, `ms`). `node tests/voice.test.cjs` checks that no spoken words go missing when a child taps on quickly.
 
 ## Files
 

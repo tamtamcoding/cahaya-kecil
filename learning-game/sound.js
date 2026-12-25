@@ -114,6 +114,7 @@ const mightSpeak = () => canSpeak() || (soundOn && Boolean(synth) && !synth.getV
 let speech = null; // kept here because some browsers stop talking if it is thrown away
 let speechTimer = 0;
 let speechCheck = 0;
+let quietUntil = 0; // when it is safe to speak again after stopping
 let reportsStart = false; // whether this browser tells us when it starts talking
 
 // What to say is some words, or a list of parts that can each have their own pitch, speed and
@@ -122,14 +123,18 @@ function say(text) {
   hushTimers();
   if (!mightSpeak()) return;
   if (synth.speaking || synth.pending) return restartSpeech(text, true);
-  speak(text, true);
+  // The first words must be spoken during the tap itself, so only wait when something was just stopped.
+  const wait = quietUntil - performance.now();
+  if (wait > 0) speechTimer = setTimeout(() => speak(text, true), wait);
+  else speak(text, true);
 }
 
 // Many browsers drop words that are spoken at the same moment as others are stopped, so wait a little.
+const SETTLE = 120;
 function restartSpeech(text, canRetry) {
   hushTimers();
   synth.cancel();
-  speechTimer = setTimeout(() => speak(text, canRetry), 120);
+  speechTimer = setTimeout(() => speak(text, canRetry), SETTLE);
 }
 
 function speak(text, canRetry) {
@@ -173,5 +178,6 @@ function hushTimers() {
 function hush() {
   hushTimers();
   speech = null;
+  if (synth?.speaking || synth?.pending) quietUntil = performance.now() + SETTLE;
   synth?.cancel();
 }
