@@ -57,7 +57,7 @@ const other = lang === 'en' ? 'ms' : 'en';
 
   // From the home page to the story.
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.click('.story');
+  await page.click('.ways [href="stories/"]');
   await page.waitForSelector('#read');
   assert.equal(await page.getAttribute('html', 'lang'), lang);
   await check('cover');
