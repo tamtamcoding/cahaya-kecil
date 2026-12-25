@@ -278,6 +278,13 @@ h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(
 .shapes .answer { display: grid; place-items: center; padding: 14px; }
 .shapes .answer .shape { max-width: 130px; }
 
+/* Counting corners: a dot to touch on each one */
+.corners { position: relative; width: clamp(130px, 26vh, 200px); }
+.corners .corner { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; font-size: 48px; }
+.corners .corner::before { content: ""; position: absolute; inset: 15px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 3px var(--ink); }
+.corners .corner[data-n]::before { display: none; }
+.corners .corner[data-n]::after { inset: 8px; min-width: 0; font-size: 20px; line-height: 32px; }
+
 .answer:active, .game:active { transform: translateY(4px); }
 .answer.wrong { box-shadow: none; animation: shake .35s; }
 #answers.numbers .answer.wrong { opacity: .35; }

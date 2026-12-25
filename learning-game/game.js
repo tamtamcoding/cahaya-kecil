@@ -10,15 +10,21 @@ const TEXT = {
     askTake: (n, gone) => `${n} take away ${gone}.\nHow many are left?`,
     askMore: 'Which has more?', askLess: 'Which has fewer?', askPattern: 'What comes next?',
     askOrder: 'Which number is missing?', askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
+    askThing: s => `Which one is ${aShape(s)}?`, askCorners: 'How many corners?',
     yes: n => `Yes, ${n}!`, sum: (a, b) => `${a} and ${b} make ${a + b}!`,
     left: (n, gone) => `${n} take away ${gone} leaves ${n - gone}!`,
     isMore: (a, b) => `${a} is more than ${b}`, isLess: (a, b) => `${a} is fewer than ${b}`,
     yesPattern: 'Yes, it fits!', yesShape: s => `Yes, ${TEXT.en.shape[s]}!`,
     letsCount: "Let's count!", total: n => `That makes ${n}`, remain: n => `${n} left`,
-    look: 'Look and listen!', thatShape: s => `That's ${s === 'oval' ? 'an' : 'a'} ${TEXT.en.shape[s]}`,
+    look: 'Look and listen!', thatShape: s => `That's ${aShape(s)}`,
+    isThing: (thing, s) => `The ${TEXT.en.thing[thing]} is ${aShape(s)}`, hasCorners: (s, n) => `${n} corners make ${aShape(s)}!`,
     shape: {
       circle: 'circle', triangle: 'triangle', square: 'square', rectangle: 'rectangle', star: 'star',
       heart: 'heart', oval: 'oval', pentagon: 'pentagon', hexagon: 'hexagon',
+    },
+    thing: {
+      clock: 'clock', cookie: 'cookie', tent: 'tent', pizza: 'pizza slice', window: 'window', gift: 'gift', door: 'door',
+      phone: 'phone', starfish: 'starfish', medal: 'medal', egg: 'egg', mirror: 'mirror', honeycomb: 'honeycomb', bolt: 'nut',
     },
     done: 'You did it!', again: 'Play again', home: 'Home', site: 'Cahaya Kecil home page', speak: 'Listen', sound: 'Sound', gap: 'Missing picture',
     progress: (n, of) => `Question ${n} of ${of}`, stars: n => `${n} of 3 stars`,
@@ -41,15 +47,21 @@ const TEXT = {
     askTake: (n, gone) => `${n} tolak ${gone}.\nTinggal berapa?`,
     askMore: 'Mana lebih banyak?', askLess: 'Mana lebih sedikit?', askPattern: 'Apa seterusnya?',
     askOrder: 'Nombor mana yang hilang?', askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
+    askThing: s => `Mana yang berbentuk ${TEXT.ms.shape[s]}?`, askCorners: 'Ada berapa bucu?',
     yes: n => `Ya, ${n}!`, sum: (a, b) => `${a} tambah ${b} jadi ${a + b}!`,
     left: (n, gone) => `${n} tolak ${gone} tinggal ${n - gone}!`,
     isMore: (a, b) => `${a} lebih banyak daripada ${b}`, isLess: (a, b) => `${a} lebih sedikit daripada ${b}`,
     yesPattern: 'Ya, betul!', yesShape: s => `Ya, ${TEXT.ms.shape[s]}!`,
     letsCount: 'Jom kira!', total: n => `Ada ${n}`, remain: n => `Tinggal ${n}`,
     look: 'Tengok dan dengar!', thatShape: s => `Itu ${TEXT.ms.shape[s]}`,
+    isThing: (thing, s) => `${TEXT.ms.thing[thing]} berbentuk ${TEXT.ms.shape[s]}`, hasCorners: (s, n) => `Ada ${n} bucu, ${TEXT.ms.shape[s]}!`,
     shape: {
       circle: 'bulatan', triangle: 'segi tiga', square: 'segi empat sama', rectangle: 'segi empat tepat', star: 'bintang',
       heart: 'hati', oval: 'bujur', pentagon: 'pentagon', hexagon: 'heksagon',
+    },
+    thing: {
+      clock: 'Jam', cookie: 'Biskut', tent: 'Khemah', pizza: 'Piza', window: 'Tingkap', gift: 'Hadiah', door: 'Pintu',
+      phone: 'Telefon', starfish: 'Tapak sulaiman', medal: 'Pingat', egg: 'Telur', mirror: 'Cermin', honeycomb: 'Sarang lebah', bolt: 'Nat',
     },
     done: 'Syabas!', again: 'Main lagi', home: 'Laman utama', site: 'Laman utama Cahaya Kecil', speak: 'Dengar', sound: 'Bunyi', gap: 'Gambar yang hilang',
     progress: (n, of) => `Soalan ${n} daripada ${of}`, stars: n => `${n} daripada 3 bintang`,
@@ -66,6 +78,8 @@ const TEXT = {
     },
   },
 };
+
+const aShape = s => `${s === 'oval' ? 'an' : 'a'} ${TEXT.en.shape[s]}`;
 
 const PICTURES = ['🍎', '🍌', '🍍', '🍓', '🐥', '🐱', '🐟', '🐢', '🦋', '🚗', '🎈', '🌼'];
 // Easy to tell apart, in colour and in outline.
@@ -108,7 +122,7 @@ let busy = false; // the game is showing something, so pictures don't react to t
 let feedback = null; // which text to show, and its values
 let earned = 0;
 let tipGame = null;
-let lastKeys = {};
+let recent = {}; // the last few questions in each game, so new ones feel different
 let timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -178,8 +192,9 @@ function makeNumber(at) {
   return { key: answer, parts: [answer], answer, choices: numberChoices(answer) };
 }
 
+const SUM_LEVELS = [[2, 4], [2, 5], [3, 7], [5, 10]];
 function makeSum(at) {
-  const [min, max] = NUMBER_LEVELS[at];
+  const [min, max] = SUM_LEVELS[at];
   const sums = [];
   for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) if (a + b >= min && a + b <= max) sums.push([a, b]);
   const parts = pick(sums);
@@ -203,7 +218,7 @@ function makeTake(at) {
 
 // First the next number, then a gap in the middle, then a gap anywhere and counting backwards.
 const ORDER_LEVELS = [
-  { max: 5, length: 4 },
+  { max: 6, length: 3 },
   { max: 10, length: 4 },
   { max: 10, length: 5, inside: true },
   { max: 10, length: 5, inside: true, first: true, backwards: true },
@@ -242,10 +257,14 @@ function makePattern(at) {
   const cells = Array.from({ length }, (_, i) => unit[i % unit.length]);
   // On the hardest level the gap can be inside the second repeat.
   const gap = at === 3 ? random(unit.length, length - 1) : length - 1;
+  const answer = cells[gap];
+  const kinds = shuffle(PATTERN_PICTURES).slice(0, 3);
+  const used = kinds.slice(0, Math.max(...unit) + 1);
   return {
-    key: unit.join('') + length + gap + Math.random(),
+    key: used.join('') + unit.join('') + length + gap,
+    marks: [`unit:${unit}`, `answer:${kinds[answer]}`, ...used],
     cells, gap, inside: gap < length - 1,
-    answer: cells[gap], choices: shuffle([0, 1, 2]), kinds: shuffle(PATTERN_PICTURES).slice(0, 3),
+    answer, choices: shuffle([0, 1, 2]), kinds,
   };
 }
 
@@ -270,9 +289,59 @@ const SHAPE_LEVELS = [
 const UNFAIR = { rectangle: 'square', oval: 'circle' };
 const SHAPE_COLOURS = ['#e8543f', '#2b7de0', '#1f9d63', '#8a4fd0'];
 
+// Real things with each shape, drawn in the same 100 x 100 box.
+const THINGS = {
+  circle: {
+    clock: '<circle cx="50" cy="50" r="44" fill="#2b7de0"/><circle cx="50" cy="50" r="35" fill="#fff"/><path d="M50 50V26M50 50l16 10" fill="none" stroke="#1f2a5a" stroke-width="6" stroke-linecap="round"/><g fill="#1f2a5a"><circle cx="50" cy="20" r="2.5"/><circle cx="50" cy="80" r="2.5"/><circle cx="20" cy="50" r="2.5"/><circle cx="80" cy="50" r="2.5"/></g>',
+    cookie: '<circle cx="50" cy="50" r="44" fill="#d99a4e"/><circle cx="50" cy="50" r="38" fill="#e8b36a"/><g fill="#5a3520"><circle cx="35" cy="33" r="6"/><circle cx="64" cy="30" r="5"/><circle cx="71" cy="56" r="6"/><circle cx="46" cy="55" r="6"/><circle cx="29" cy="62" r="5"/><circle cx="57" cy="76" r="6"/></g>',
+  },
+  triangle: {
+    tent: '<path fill="#e8543f" d="M50 9 95 88H5Z"/><path fill="#a83323" d="M50 40 66 88H34Z"/><path fill="none" stroke="#ffc93c" stroke-width="4" d="M50 9 95 88H5Z" stroke-linejoin="round"/>',
+    pizza: '<path fill="#ffd257" d="M50 94 9 18H91Z"/><path fill="#c97a3a" d="M5 10h90l-5 14H10Z"/><g fill="#d8402c"><circle cx="37" cy="37" r="8"/><circle cx="63" cy="42" r="8"/><circle cx="49" cy="64" r="7"/></g>',
+  },
+  square: {
+    window: '<path fill="#8a5a3a" d="M8 8h84v84H8Z"/><path fill="#9fd4ff" d="M17 17h29v29H17ZM54 17h29v29H54ZM17 54h29v29H17ZM54 54h29v29H54Z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" d="M23 32l9-9M60 32l9-9"/>',
+    gift: '<path fill="#8a4fd0" d="M9 9h82v82H9Z"/><path fill="#ffc93c" d="M42 9h16v82H42ZM9 42h82v16H9Z"/><path fill="#f2a92b" d="M50 50Q26 26 27 42T50 50Q74 26 73 42T50 50Z"/><circle cx="50" cy="50" r="7" fill="#e8543f"/>',
+  },
+  rectangle: {
+    door: '<path fill="#1f9d63" d="M26 3h48v94H26Z"/><path fill="#167a4c" d="M34 12h32v32H34ZM34 54h32v34H34Z"/><circle cx="67" cy="50" r="3.5" fill="#ffc93c"/>',
+    phone: '<path fill="#1f2a5a" d="M26 3h48v94H26Z"/><path fill="#8dbbff" d="M31 12h38v70H31Z"/><circle cx="50" cy="89" r="3.5" fill="#fff"/><g fill="#fff"><circle cx="41" cy="25" r="5"/><circle cx="59" cy="25" r="5"/><circle cx="41" cy="43" r="5"/><circle cx="59" cy="43" r="5"/></g>',
+  },
+  star: {
+    starfish: '<path fill="#ff8f5a" stroke="#ff8f5a" stroke-width="9" stroke-linejoin="round" d="M50 9 61 39 92 40 67 59 76 89 50 71 24 89 33 59 8 40 39 39Z"/><g fill="#ffd0a8"><circle cx="50" cy="26" r="3"/><circle cx="76" cy="46" r="3"/><circle cx="67" cy="76" r="3"/><circle cx="33" cy="76" r="3"/><circle cx="24" cy="46" r="3"/></g><circle cx="43" cy="49" r="3.5" fill="#1f2a5a"/><circle cx="57" cy="49" r="3.5" fill="#1f2a5a"/><path fill="none" stroke="#1f2a5a" stroke-width="3" stroke-linecap="round" d="M44 58q6 5 12 0"/>',
+    medal: '<path fill="#e8543f" d="M36 0h28l-6 26H42Z"/><path fill="#ffc93c" stroke="#e0a21c" stroke-width="3" stroke-linejoin="round" d="M50 14 61 43 92 44 67 63 76 93 50 75 24 93 33 63 8 44 39 43Z"/><circle cx="50" cy="56" r="10" fill="#fff0b8"/>',
+  },
+  oval: {
+    egg: '<ellipse cx="50" cy="50" rx="33" ry="45" fill="#f0d3b0"/><ellipse cx="38" cy="32" rx="7" ry="12" fill="#fff" opacity=".7" transform="rotate(20 38 32)"/>',
+    mirror: '<ellipse cx="50" cy="50" rx="34" ry="46" fill="#c9862b"/><ellipse cx="50" cy="50" rx="26" ry="38" fill="#cfe9ff"/><path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M38 44l16-20M42 58l20-25"/>',
+  },
+  hexagon: {
+    honeycomb: '<path fill="#e59a1c" d="M27 10H73L97 50 73 90H27L3 50Z"/><path fill="#ffd257" d="M33 20H67L85 50 67 80H33L15 50Z"/><path fill="#ffe9a0" d="M38 28h16l-10 18H29Z"/>',
+    bolt: '<path fill="#8d99b8" d="M27 10H73L97 50 73 90H27L3 50Z"/><circle cx="50" cy="50" r="21" fill="#fff"/><circle cx="50" cy="50" r="21" fill="none" stroke="#5e6a8a" stroke-width="5"/>',
+  },
+};
+// Where the corners are, matching the outlines above.
+const CORNERS = {
+  triangle: [[50, 10], [94, 86], [6, 86]],
+  square: [[13, 13], [87, 13], [87, 87], [13, 87]],
+  rectangle: [[4, 26], [96, 26], [96, 74], [4, 74]],
+  pentagon: [[50, 6], [95, 39], [78, 91], [22, 91], [5, 39]],
+  hexagon: [[27, 10], [73, 10], [97, 50], [73, 90], [27, 90], [3, 50]],
+};
+const CORNER_LEVELS = [null, ['triangle', 'square', 'rectangle'], ['triangle', 'square', 'rectangle', 'pentagon'], ['triangle', 'rectangle', 'pentagon', 'hexagon']];
+
+// Three kinds of question take turns: find the shape, find it in real things, and count its corners.
 function makeShape(at) {
-  const answer = pick(SHAPE_LEVELS[at]);
-  const others = shuffle(SHAPE_LEVELS[at].filter(s => s !== answer && s !== UNFAIR[answer]));
+  const kind = pick(CORNER_LEVELS[at] ? ['find', 'thing', 'corners'] : ['find', 'thing']);
+  if (kind === 'corners') {
+    const shape = pick(CORNER_LEVELS[at]);
+    const answer = CORNERS[shape].length;
+    const look = { colour: pick(SHAPE_COLOURS), turn: at >= 2 ? random(-25, 25) : 0, size: 0.78 };
+    return { kind, shape, look, layout: 'numbers', key: `corners-${shape}`, marks: [kind, shape], answer, choices: numberChoices(answer) };
+  }
+  const pool = SHAPE_LEVELS[at].filter(s => kind === 'find' || THINGS[s]);
+  const answer = pick(pool);
+  const others = shuffle(pool.filter(s => s !== answer && s !== UNFAIR[answer]));
   const choices = shuffle([answer, ...others.slice(0, 2)]);
   const colours = shuffle(SHAPE_COLOURS);
   // Later levels turn and resize shapes: a tilted triangle is still a triangle.
@@ -281,7 +350,9 @@ function makeShape(at) {
     turn: at >= 1 ? random(-35, 35) : 0,
     size: at >= 1 ? random(62, 88) / 100 : 0.9,
   }));
-  return { key: answer, answer, choices, looks };
+  const things = kind === 'thing' && choices.map(s => pick(Object.keys(THINGS[s])));
+  const shown = things ? things[choices.indexOf(answer)] : '';
+  return { kind, key: `${kind}-${answer}-${shown}`, marks: [kind, answer, shown || looks[choices.indexOf(answer)].colour], answer, choices, looks, things };
 }
 
 /* ---------- Drawing pieces ---------- */
@@ -305,6 +376,31 @@ function shapeSvg(name, { colour = 'none', turn = 0, size = 0.9 } = {}) {
   box.setAttribute('aria-hidden', 'true');
   box.innerHTML = `<svg viewBox="0 0 100 100"><g fill="${colour}" transform="rotate(${turn} 50 50) translate(50 50) scale(${size}) translate(-50 -50)">${SHAPES[name]}</g></svg>`;
   return box;
+}
+
+function thingSvg(shape, thing) {
+  const box = el('span', 'shape thing');
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = `<svg viewBox="0 0 100 100">${THINGS[shape][thing]}</svg>`;
+  return box;
+}
+
+// A big shape with a button on each corner, counted by touch like the pictures in other games.
+function drawCorners(q, picture) {
+  const box = el('div', 'corners');
+  box.append(shapeSvg(q.shape, q.look));
+  const angle = (q.look.turn * Math.PI) / 180;
+  for (const [x, y] of CORNERS[q.shape]) {
+    const [dx, dy] = [(x - 50) * q.look.size, (y - 50) * q.look.size];
+    const corner = el('button', 'item corner');
+    corner.style.left = 50 + dx * Math.cos(angle) - dy * Math.sin(angle) + '%';
+    corner.style.top = 50 + dx * Math.sin(angle) + dy * Math.cos(angle) + '%';
+    corner.addEventListener('click', () => touchCount(corner));
+    box.append(corner);
+  }
+  const panel = el('div', 'panel');
+  panel.append(box);
+  picture.append(panel);
 }
 
 function drawGroups(q, picture, perRow) {
@@ -484,31 +580,43 @@ const GAMES = {
   },
   shapes: {
     layout: 'shapes', pause: 1700, make: makeShape,
-    prompt: (t, q) => t.askShape(q.answer),
+    prompt: (t, q) => (q.kind === 'corners' ? t.askCorners : q.kind === 'thing' ? t.askThing(q.answer) : t.askShape(q.answer)),
     // At first, or without a voice, an outline shows what to look for.
     draw(q, picture) {
+      if (q.kind === 'corners') return drawCorners(q, picture);
       const model = shapeSvg(q.answer);
       model.classList.add('model');
       model.hidden = level >= 2 && canSpeak();
       picture.append(model);
     },
-    choice: (q, name, i) => shapeSvg(name, q.looks[i]),
-    label: (t, name) => t.shape[name],
-    right: q => ['yesShape', q.answer],
+    choice: (q, name, i) => (q.kind === 'corners' ? String(name) : q.things ? thingSvg(name, q.things[i]) : shapeSvg(name, q.looks[i])),
+    label: (t, name, q, i) => (q.kind === 'corners' ? String(name) : q.things ? t.thing[q.things[i]] : t.shape[name]),
+    right: q => (q.kind === 'corners' ? ['hasCorners', q.shape, q.answer] : q.things ? ['isThing', q.things[q.choices.indexOf(q.answer)], q.answer] : ['yesShape', q.answer]),
     explain(q, button, name) {
+      if (q.kind === 'corners') return countPictures();
       document.querySelector('.model').hidden = false;
-      setFeedback('thatShape', name);
+      if (q.things) setFeedback('isThing', q.things[q.choices.indexOf(name)], name); else setFeedback('thatShape', name);
       say(`${feedbackText()}. ${promptText()}`);
     },
   },
 };
 
-function makeQuestion(name, at, picture, lastKey) {
-  let q;
-  do q = GAMES[name].make(at); while (q.key === lastKey);
-  q.picture = picture;
-  return q;
+// Makes a few questions and keeps the one least like the last few. A little chance stops it becoming a cycle.
+const REMEMBER = 6;
+function makeQuestion(name, at, picture, before = []) {
+  let best;
+  for (let i = 0; i < 24; i++) {
+    const q = GAMES[name].make(at);
+    q.marks = [`key:${q.key}`, ...(q.marks || [`answer:${q.answer}`])];
+    q.alike = Math.random() * 0.8 + before.reduce((sum, marks, k) =>
+      sum + marks.filter(mark => q.marks.includes(mark)).length / (before.length - k), 0);
+    if (q.marks[0] === before.at(-1)?.[0]) q.alike += 100;
+    if (!best || q.alike < best.alike) best = q;
+  }
+  best.picture = picture;
+  return best;
 }
+const remember = (before, q) => [...before, q.marks].slice(-REMEMBER);
 
 // Three right in a row makes it harder. Two misses in a row makes it easier.
 function nextLevel(at, run) {
@@ -585,9 +693,10 @@ function drawText() {
     $('progress').setAttribute('aria-label', t.progress(index + 1, ROUND));
     $('feedback').textContent = feedbackText();
     const label = GAMES[game].label;
-    if (label) all('.answer').forEach((b, i) => b.setAttribute('aria-label', label(t, question.choices[i])));
+    if (label) all('.answer').forEach((b, i) => b.setAttribute('aria-label', label(t, question.choices[i], question, i)));
     // Without a voice, a child who can't read needs to see the shape.
-    if (game === 'shapes' && !canSpeak()) document.querySelector('.model').hidden = false;
+    const model = document.querySelector('.model');
+    if (model && !canSpeak()) model.hidden = false;
   }
   if (screen === 'end') {
     $('stars').setAttribute('aria-label', t.stars(earned));
@@ -609,8 +718,8 @@ function drawQuestion() {
   document.body.dataset.game = game;
   ({ level, streak } = progressIn(game));
   const rules = GAMES[game];
-  const q = question = makeQuestion(game, level, pictures[index], lastKeys[game]);
-  lastKeys[game] = q.key;
+  const q = question = makeQuestion(game, level, pictures[index], recent[game]);
+  recent[game] = remember(recent[game] || [], q);
   missed = false;
   counted = 0;
   busy = false;
@@ -623,7 +732,7 @@ function drawQuestion() {
   $('picture').replaceChildren();
   rules.draw(q, $('picture'));
 
-  $('answers').className = rules.layout;
+  $('answers').className = q.layout || rules.layout;
   $('answers').replaceChildren(...q.choices.map((value, i) => {
     const button = el('button', 'answer');
     button.append(rules.choice(q, value, i));

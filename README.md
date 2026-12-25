@@ -11,7 +11,7 @@ A math game for kids aged 4–5, in English and Bahasa Melayu. It has eight game
 | Add / Tambah | Adding two groups, up to 10 |
 | Take away / Tolak | Taking some away, from up to 10 |
 | Patterns / Pola | Working out what comes next |
-| Shapes / Bentuk | Naming shapes, even when tilted or resized |
+| Shapes / Bentuk | Naming shapes, spotting them in real things, and counting corners |
 
 The title is a big play button that mixes all eight games at the child's level, and brings back the two they find hardest.
 
@@ -24,6 +24,7 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 - **Touch to count:** each picture shows and says its number, with a note that gets higher.
 - **Mistakes are explained:** the game counts aloud, plays the pattern as notes, or names the shape, then lets the child answer again.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
+- **Fresh questions:** each game remembers its last few questions and picks a new one that is least like them.
 - **Sound with a purpose:** short sounds only, no background music. The bell button turns all sound off.
 
 There are no accounts, ads or tracking. The language, sound setting, level and best stars are saved only on the child's device.
