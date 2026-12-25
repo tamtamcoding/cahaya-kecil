@@ -8,6 +8,8 @@ const TEXT = {
     count: 'Count', find: 'Find', order: 'Order', more: 'More', add: 'Add', take: 'Take away', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
     askTake: (n, gone) => `${n} take away ${gone}.\nHow many are left?`,
+    askGone: (n, left) => `There were ${n}. Now there are ${left}.\nHow many went away?`.replace('are 1.', 'is 1.'), went: n => `${n} went away`,
+    askBack: n => `Frog hops back ${n}.\nWhere does Frog land?`, askOn: n => `Frog hops forward ${n}.\nWhere does Frog land?`, landed: n => `Frog is on ${n}`, frog: 'Frog',
     askMore: 'Which has more?', askLess: 'Which has fewer?', askPattern: 'What comes next?',
     askOrder: 'Which number is missing?', askGap: 'What is missing?', askShape: s => `Find the ${TEXT.en.shape[s]}`,
     askThing: s => `Which one is ${aShape(s)}?`, askCorners: 'How many corners?',
@@ -45,6 +47,8 @@ const TEXT = {
     count: 'Kira', find: 'Cari', order: 'Turutan', more: 'Banding', add: 'Tambah', take: 'Tolak', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
     askTake: (n, gone) => `${n} tolak ${gone}.\nTinggal berapa?`,
+    askGone: (n, left) => `Tadi ada ${n}. Sekarang ada ${left}.\nBerapa yang hilang?`, went: n => `${n} yang hilang`,
+    askBack: n => `Katak lompat ${n} ke belakang.\nKatak di nombor berapa?`, askOn: n => `Katak lompat ${n} ke depan.\nKatak di nombor berapa?`, landed: n => `Katak di nombor ${n}`, frog: 'Katak',
     askMore: 'Mana lebih banyak?', askLess: 'Mana lebih sedikit?', askPattern: 'Apa seterusnya?',
     askOrder: 'Nombor mana yang hilang?', askGap: 'Apa yang hilang?', askShape: s => `Cari ${TEXT.ms.shape[s]}`,
     askThing: s => `Mana yang berbentuk ${TEXT.ms.shape[s]}?`, askCorners: 'Ada berapa bucu?',
@@ -199,7 +203,12 @@ function makeSum(at) {
   for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) if (a + b >= min && a + b <= max) sums.push([a, b]);
   const parts = pick(sums);
   const answer = parts[0] + parts[1];
-  return { key: parts.join('+'), parts, answer, choices: numberChoices(answer) };
+  // Half are groups to count, and half are a frog hopping forward along the numbers.
+  const kind = pick(['groups', 'hop']);
+  return {
+    kind, key: kind + parts.join('+'), marks: [kind, parts.join('+'), `answer:${answer}`], parts, answer, choices: numberChoices(answer),
+    hop: { from: parts[0], by: parts[1], step: 1, max: Math.max(5, max) }, sum: [parts[0], '+', parts[1], '=', '?'],
+  };
 }
 
 // How many to start with, and how many leave. Something is always left to count.
@@ -213,7 +222,14 @@ function makeTake(at) {
   const { start: from, gone: leave } = TAKE_LEVELS[at];
   const total = random(...from);
   const gone = random(leave[0], Math.min(leave[1], total - 1));
-  return { key: `${total}-${gone}`, total, gone, answer: total - gone, choices: numberChoices(total - gone) };
+  const left = total - gone;
+  // Some leave and the rest are counted, or a frog hops back, or later on: how many went away?
+  const kind = pick(at >= 2 ? ['leave', 'hop', 'missing'] : ['leave', 'hop']);
+  const answer = kind === 'missing' ? gone : left;
+  return {
+    kind, key: `${kind}${total}-${gone}`, marks: [kind, `${total}-${gone}`, `answer:${answer}`], total, gone, left, answer, choices: numberChoices(answer),
+    hop: { from: total, by: gone, step: -1, max: from[1] }, sum: kind === 'missing' ? [total, '−', '?', '=', left] : [total, '−', gone, '=', '?'],
+  };
 }
 
 // First the next number, then a gap in the middle, then a gap anywhere and counting backwards.
@@ -413,6 +429,76 @@ function drawGroups(q, picture, perRow) {
   picture.querySelectorAll('.item').forEach(item => item.addEventListener('click', () => touchCount(item)));
 }
 
+// The question written with numbers. The gap is filled in by the right answer.
+function drawSum(q, picture) {
+  const row = el('div', 'sum');
+  row.setAttribute('aria-hidden', 'true');
+  row.append(...q.sum.map(part => el('span', part === '?' ? 'blank' : '', String(part))));
+  picture.append(row);
+}
+function fillSum() {
+  const blank = document.querySelector('.sum .blank');
+  blank.textContent = question.answer;
+  blank.classList.add('filled');
+}
+
+// Lily pads in a row, and a frog that hops one pad each time it is touched.
+let hops = 0;
+function drawHop(q, picture) {
+  hops = 0;
+  const pond = el('div', 'panel pond');
+  const track = el('div', 'track');
+  track.style.setProperty('--cells', q.hop.max);
+  for (let n = 1; n <= q.hop.max; n++) track.append(el('span', 'pad', String(n)));
+  const frog = el('button', 'frog', '🐸');
+  frog.addEventListener('click', () => {
+    if (busy || hops >= q.hop.by) return;
+    hopOnce();
+    if (hops < q.hop.by) return say(String(hops));
+    setFeedback('landed', q.answer);
+    say(`${hops}. ${feedbackText()}`);
+  });
+  track.append(frog);
+  pond.append(track);
+  picture.append(pond);
+  placeFrog();
+}
+function placeFrog() {
+  const { from, step, by, max } = question.hop;
+  const at = from + step * hops;
+  const frog = document.querySelector('.frog');
+  frog.style.left = ((at - 0.5) / max) * 100 + '%';
+  frog.classList.toggle('ready', hops < by);
+  all('.pad').forEach((pad, i) => pad.classList.toggle('here', i + 1 === at));
+}
+function hopOnce() {
+  hops++;
+  placeFrog();
+  hop(document.querySelector('.frog'));
+  sounds.count(question.hop.from + question.hop.step * hops);
+}
+// Goes back to the start and hops along, counting each hop.
+function explainHop(q) {
+  hops = 0;
+  placeFrog();
+  setFeedback('look');
+  say(feedbackText());
+  busy = true;
+  for (let i = 1; i <= q.hop.by; i++) later(() => { hopOnce(); say(String(i)); }, 600 + COUNT_DELAY * i);
+  later(() => {
+    busy = false;
+    setFeedback('landed', q.answer);
+    say(feedbackText());
+  }, 600 + COUNT_DELAY * (q.hop.by + 1.5));
+}
+// After the right answer the frog is always on it, and the sum is complete.
+function finishSum(q) {
+  fillSum();
+  if (q.kind !== 'hop') return;
+  hops = q.hop.by;
+  placeFrog();
+}
+
 // A row of things in order with one missing. touch is what happens when one is tapped.
 function drawRow(q, picture, look, touch) {
   const row = el('div', 'panel row');
@@ -470,11 +556,11 @@ const touchNumber = n => {
    explain: shows the child why an answer was wrong
    pause:   how long to celebrate before the next question */
 
-const totalWords = () => (game === 'take' ? 'remain' : 'total');
-const countPictures = () => {
+const totalWords = () => (game !== 'take' ? 'total' : question.kind === 'missing' ? 'went' : 'remain');
+const countPictures = (which = '.item:not(.leaving)') => {
   setFeedback('letsCount');
   say(feedbackText());
-  countAloud([[...$('picture').querySelectorAll('.item:not(.leaving)')]], ([n]) => {
+  countAloud([[...$('picture').querySelectorAll(which)]], ([n]) => {
     counted = n;
     setFeedback(totalWords(), n);
     say(feedbackText());
@@ -488,7 +574,7 @@ const GAMES = {
     draw: (q, picture) => drawGroups(q, picture, 5),
     choice: (q, n) => String(n),
     right: q => ['yes', q.answer],
-    explain: countPictures,
+    explain: () => countPictures(),
   },
   find: {
     layout: 'groups', pause: 1700, make: makeNumber,
@@ -536,23 +622,34 @@ const GAMES = {
   },
   add: {
     layout: 'numbers', pause: 2600, make: makeSum,
-    prompt: t => t.askAdd,
-    draw: (q, picture) => drawGroups(q, picture, 2),
+    prompt: (t, q) => (q.kind === 'hop' ? t.askOn(q.hop.by) : t.askAdd),
+    draw(q, picture) {
+      if (q.kind === 'hop') drawHop(q, picture); else drawGroups(q, picture, 2);
+      drawSum(q, picture);
+    },
     choice: (q, n) => String(n),
     right: q => ['sum', ...q.parts],
-    explain: countPictures,
+    celebrate: finishSum,
+    explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures()),
   },
   take: {
     layout: 'numbers', pause: 2800, make: makeTake,
-    prompt: (t, q) => t.askTake(q.total, q.gone),
+    prompt: (t, q) => (q.kind === 'hop' ? t.askBack(q.gone) : q.kind === 'missing' ? t.askGone(q.total, q.left) : t.askTake(q.total, q.gone)),
     // Everything is shown first, then some pictures leave one by one as the notes step down.
     draw(q, picture) {
-      const panel = el('div', 'panel');
+      if (q.kind === 'hop') {
+        drawHop(q, picture);
+        return drawSum(q, picture);
+      }
+      const panel = el('div', `panel ${q.kind}`);
       panel.append(items(q.picture, q.total, 5, 'button'));
       picture.append(panel);
+      drawSum(q, picture);
       const list = [...panel.querySelectorAll('.item')];
-      list.slice(0, q.answer).forEach(item => item.addEventListener('click', () => touchCount(item)));
-      const leaving = list.slice(q.answer).reverse();
+      // The child counts what stayed, or the shadows of what went away.
+      const counting = q.kind === 'missing' ? list.slice(q.left) : list.slice(0, q.left);
+      counting.forEach(item => item.addEventListener('click', () => touchCount(item)));
+      const leaving = list.slice(q.left).reverse();
       busy = true;
       leaving.forEach((item, i) => {
         item.classList.add('leaving');
@@ -566,7 +663,8 @@ const GAMES = {
     settle: () => all('.leaving').forEach(item => item.classList.add('gone')),
     choice: (q, n) => String(n),
     right: q => ['left', q.total, q.gone],
-    explain: countPictures,
+    celebrate: finishSum,
+    explain: q => (q.kind === 'hop' ? explainHop(q) : countPictures(q.kind === 'missing' ? '.leaving' : undefined)),
   },
   pattern: {
     layout: 'pictures', pause: 1900, make: makePattern,
@@ -695,6 +793,7 @@ function drawText() {
     const label = GAMES[game].label;
     if (label) all('.answer').forEach((b, i) => b.setAttribute('aria-label', label(t, question.choices[i], question, i)));
     // Without a voice, a child who can't read needs to see the shape.
+    all('.frog').forEach(node => node.setAttribute('aria-label', t.frog));
     const model = document.querySelector('.model');
     if (model && !canSpeak()) model.hidden = false;
   }
