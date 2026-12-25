@@ -17,7 +17,7 @@ The title is a big play button that mixes all eight games at the child's level, 
 
 After the first visit it also opens without internet. On a phone, use **Add to Home Screen** to open it like an app.
 
-There is also a story to read together, **Kelip and the Lost Light / Kelip dan Cahaya yang Hilang**. Four friends find 1, 2, 3 and 4 little lights, and the child counts all 10. The device can read it aloud, or a grown-up can, with a question to talk about on every page.
+There is also a story to read together, **Kelip and the Lost Light / Kelip dan Cahaya yang Hilang**. The wind breaks Kelip's light into ten little lights. The child finds 1, 2, 3 and 4 of them hiding under lily pads, stones, grass and leaves, then counts all 10. The device can read it aloud, with a voice for each friend and the words lighting up, or a grown-up can. Every page has something to talk about or say together.
 
 ## How it teaches
 

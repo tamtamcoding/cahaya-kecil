@@ -4,11 +4,11 @@
 const LIGHT_FILL = '<radialGradient id="lit"><stop offset=".2" stop-color="#fffbe0"/><stop offset="1" stop-color="#ffd23d"/></radialGradient>';
 const eyes = (left, right, y, size = 3.7) => `<circle cx="${left}" cy="${y}" r="${size}" fill="#121a40"/><circle cx="${right}" cy="${y}" r="${size}" fill="#121a40"/>`;
 
-// The firefly from the Cahaya Kecil icon. Her light and her face change with the story.
-function drawKelip(lit, happy) {
+// The firefly from the Cahaya Kecil icon. Her face changes with the story, and --shine says how bright she is.
+function drawKelip(happy) {
   return `<defs>${LIGHT_FILL}</defs>
     <g fill="#cfe6ff"><ellipse cx="26" cy="43" rx="18" ry="10" transform="rotate(28 26 43)"/><ellipse cx="74" cy="43" rx="18" ry="10" transform="rotate(-28 74 43)"/></g>
-    <circle cx="50" cy="65" r="23" fill="${lit ? 'url(#lit)' : '#4a5890'}"/>
+    <circle cx="50" cy="65" r="23" fill="#4a5890"/><circle class="shine" cx="50" cy="65" r="23" fill="url(#lit)"/>
     <path fill="none" stroke="#ff8f7a" stroke-width="3.5" stroke-linecap="round" d="${happy ? 'M43 20q-2-7-9-8M57 20q2-7 9-8' : 'M43 20q-4-4-11-1M57 20q4-4 11-1'}"/>
     <circle cx="50" cy="35" r="19" fill="#ff8f7a"/>${eyes(42.5, 57.5, 34)}
     <path fill="none" stroke="#121a40" stroke-width="3" stroke-linecap="round" d="${happy ? 'M44.5 41.500q5.5 5.5 11 0' : 'M45 46q5-5 10 0'}"/>
@@ -51,6 +51,14 @@ const FRIENDS = {
     <g fill="#fff"><circle cx="40" cy="33.5" r="2"/><circle cx="64" cy="33.5" r="2"/></g>
     <path fill="#ffb03b" d="M45 42h10l-5 9Z"/>
     <g stroke="#ffb03b" stroke-width="4" stroke-linecap="round"><path d="M38 85v5M44 85v5M56 85v5M62 85v5"/></g>`,
+};
+
+// Things the little lights hide under.
+const COVERS = {
+  pad: '<ellipse cx="50" cy="62" rx="48" ry="26" fill="#3aa57c"/><path fill="#1b2a63" d="M50 62 96 46v22Z"/><path fill="none" stroke="#7fd8a4" stroke-width="3" stroke-linecap="round" d="M44 62H12M46 57 26 45M46 67 28 79M52 68l6 15"/>',
+  stone: '<path fill="#8593a8" d="M6 84Q2 52 26 38T72 34Q98 46 95 84Q50 96 6 84Z"/><path fill="#a9b6c9" d="M18 62Q22 46 40 42q14-2 10 5-22 4-32 15Z"/><g fill="#6b788d"><circle cx="66" cy="62" r="4"/><circle cx="78" cy="72" r="3"/><circle cx="50" cy="76" r="3"/></g>',
+  tuft: '<path fill="#3f8f66" d="M8 94Q12 56 2 34 24 50 28 72 28 36 20 10 44 34 46 68 52 30 62 6 68 38 62 70 72 42 96 28 84 56 92 94 50 100 8 94Z"/><path fill="#5bb584" d="M30 94Q36 62 30 40 46 60 48 78 56 54 70 42 62 68 70 94Z"/>',
+  leaves: '<g fill="#2f8f6b"><ellipse cx="30" cy="44" rx="30" ry="17" transform="rotate(38 30 44)"/><ellipse cx="72" cy="42" rx="30" ry="17" transform="rotate(-38 72 42)"/></g><ellipse cx="50" cy="66" rx="31" ry="20" fill="#4bb287"/><path fill="none" stroke="#2f8f6b" stroke-width="3" stroke-linecap="round" d="M24 66h50M18 34l22 18M84 32 62 52"/>',
 };
 
 const SKY = '<path fill="#121a40" d="M0 0h400v300H0z"/><g fill="#8fa3e6"><circle cx="34" cy="30" r="1.6"/><circle cx="118" cy="16" r="1.2"/><circle cx="176" cy="38" r="1.5"/><circle cx="262" cy="20" r="1.3"/><circle cx="378" cy="64" r="1.6"/><circle cx="16" cy="92" r="1.2"/></g><circle cx="338" cy="42" r="21" fill="#f4efcf"/><circle cx="347" cy="36" r="18" fill="#121a40"/>';
