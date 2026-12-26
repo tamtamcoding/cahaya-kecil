@@ -3,114 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cahaya Kecil | Free maths, stories and languages for ages 4 to 5</title>
-  <meta name="description" content="Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5. No ads and no sign-up.">
+  <title>Cahaya Kecil has moved</title>
+  <meta name="description" content="Cahaya Kecil has a new address: kids.timtamtumtech.com">
   <meta name="theme-color" content="#121a40">
-  <meta property="og:title" content="Cahaya Kecil">
-  <meta property="og:description" content="Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5.">
-  <meta property="og:image" content="https://tamtamcoding.github.io/cahaya-kecil/learning-game/firefly-512.png">
-  <link rel="icon" href="learning-game/firefly.svg">
-  <link rel="apple-touch-icon" href="learning-game/firefly-180.png">
-  <link rel="stylesheet" href="home.css">
-  <!-- Gets the games ready while the home page is being looked at -->
-  <link rel="prefetch" href="learning-game/">
-  <link rel="prefetch" href="learning-game/style.css">
-  <link rel="prefetch" href="learning-game/sound.js">
-  <link rel="prefetch" href="learning-game/game.js">
-  <script defer src="learning-game/night.js"></script>
-  <script defer src="home.js"></script>
+  <link rel="canonical" href="https://kids.timtamtumtech.com/">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#121a40;color:#fff;font:18px/1.5 system-ui,sans-serif;text-align:center}
+    main{max-width:520px}
+    .light{width:56px;height:56px;margin:0 auto 20px;border-radius:50%;background:#ffe27a;box-shadow:0 0 48px 16px rgba(255,226,122,.45)}
+    h1{margin:0 0 8px;font-size:30px;line-height:1.2}
+    p{margin:0 0 20px}
+    a{display:inline-block;padding:16px 28px;border-radius:999px;background:#ffe27a;color:#121a40;font-size:20px;font-weight:700;text-decoration:none}
+    a:focus-visible{outline:4px solid #fff;outline-offset:4px}
+    .address{margin:20px 0 28px;font-weight:700}
+    .small{font-size:16px;color:#cdd5ff}
+  </style>
 </head>
 <body>
-  <div class="night">
-    <header>
-      <p class="brand">Cahaya Kecil</p>
-      <div class="lang" role="group" aria-label="Language / Bahasa">
-        <button data-lang="en" aria-label="EN, English">EN</button>
-        <button data-lang="ms" aria-label="BM, Bahasa Melayu">BM</button>
-      </div>
-    </header>
-    <div class="hero">
-      <div class="words">
-        <h1 data-text="headline">Every little light can learn to count.</h1>
-        <p data-text="intro">Free maths games, stories and first words in English, Jawi, Chinese and Hindi, for ages 4 to 5.</p>
-        <div class="ways">
-          <a class="play" id="play" href="learning-game/" data-text="play">Play now</a>
-          <a class="play story" href="#stories" data-text="stories">Stories</a>
-          <a class="play story" href="#languages" data-text="languages">Languages</a>
-        </div>
-        <p id="open-in" data-text="openIn" hidden></p>
-      </div>
-      <div class="scene">
-        <svg viewBox="0 0 400 300" aria-hidden="true">
-          <ellipse class="water" cx="200" cy="264" rx="200" ry="34"/>
-          <g class="tree">
-            <path d="M188 238C194 205 190 180 186 150H214C210 180 206 205 212 238Z"/>
-            <path class="roots" d="M191 196Q160 204 150 240M193 206Q176 214 170 240M209 196Q240 204 250 240M207 206Q224 214 230 240"/>
-            <ellipse cx="200" cy="88" rx="128" ry="70"/>
-            <ellipse cx="96" cy="126" rx="82" ry="52"/>
-            <ellipse cx="306" cy="124" rx="84" ry="54"/>
-            <ellipse cx="200" cy="140" rx="106" ry="42"/>
-          </g>
-          <path class="ripples" d="M48 262H118M150 254H262M286 262H348M96 277H190M224 281H308"/>
-        </svg>
-        <div id="lights"></div>
-        <div class="under">
-          <p id="count" role="status"></p>
-          <button id="sound"><span aria-hidden="true"></span></button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <main>
-    <section>
-      <h2 data-text="gamesTitle"></h2>
-      <ul id="games"></ul>
-    </section>
-    <section id="stories">
-      <h2 data-text="storyTitle"></h2>
-      <div class="cards wide">
-        <a id="kelip" href="stories/">
-          <img src="stories/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="storyName"></strong><span data-text="storyText"></span>
-        </a>
-        <a id="friends" href="friends/">
-          <img src="friends/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="friendsName"></strong><span data-text="friendsText"></span>
-        </a>
-      </div>
-    </section>
-    <section id="languages">
-      <h2 data-text="languagesTitle"></h2>
-      <div class="cards">
-        <a id="english" href="english/">
-          <img src="english/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="englishName"></strong><span data-text="englishText"></span>
-        </a>
-        <a id="jawi" href="jawi/">
-          <img src="jawi/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="jawiName"></strong><span data-text="jawiText"></span>
-        </a>
-        <a id="chinese" href="chinese/">
-          <img src="chinese/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="chineseName"></strong><span data-text="chineseText"></span>
-        </a>
-        <a id="hindi" href="hindi/">
-          <img src="hindi/card.webp" alt="" width="608" height="504" loading="lazy">
-          <strong data-text="hindiName"></strong><span data-text="hindiText"></span>
-        </a>
-      </div>
-      <p class="checking"><span data-text="checking"></span> <a class="feedback" rel="noopener" target="_blank" data-text="feedback" hidden></a></p>
-    </section>
-    <section class="parents">
-      <h2 data-text="parentsTitle"></h2>
-      <dl id="facts"></dl>
-    </section>
-    <section class="coffee" id="support" hidden>
-      <h2 data-text="coffeeTitle"></h2>
-      <p data-text="coffeeText"></p>
-      <a id="coffee" rel="noopener" target="_blank"><span aria-hidden="true">☕</span> <span data-text="coffeeButton"></span></a>
-    </section>
+    <div class="light" aria-hidden="true"></div>
+    <h1>Cahaya Kecil has moved!</h1>
+    <p lang="ms">Cahaya Kecil sudah berpindah!</p>
+    <a href="https://kids.timtamtumtech.com/">Open the new site<br><span lang="ms">Buka laman baharu</span></a>
+    <p class="address">kids.timtamtumtech.com</p>
+    <p class="small">Please save the new address. Stars and levels start again there.</p>
+    <p class="small" lang="ms">Sila simpan alamat baharu ini. Bintang dan tahap bermula semula di sana.</p>
   </main>
 </body>
 </html>
