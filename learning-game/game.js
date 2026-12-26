@@ -4,6 +4,7 @@
 
 const TEXT = {
   en: {
+    upTo: n => `Numbers up to ${n}`,
     title: 'Count and Play', mix: 'A mix of all the games',
     count: 'Count', find: 'Find', order: 'Order', more: 'More', add: 'Add', take: 'Take away', pattern: 'Patterns', shapes: 'Shapes',
     askCount: 'How many?', askFind: n => `Find ${n}`, askAdd: 'How many altogether?',
@@ -43,6 +44,7 @@ const TEXT = {
     },
   },
   ms: {
+    upTo: n => `Nombor hingga ${n}`,
     title: 'Jom Kira', mix: 'Campuran semua permainan',
     count: 'Kira', find: 'Cari', order: 'Turutan', more: 'Banding', add: 'Tambah', take: 'Tolak', pattern: 'Pola', shapes: 'Bentuk',
     askCount: 'Ada berapa?', askFind: n => `Cari ${n}`, askAdd: 'Berapa semuanya?',
@@ -111,6 +113,9 @@ const savedNumber = (key, max) => Math.min(max, Math.max(0, Number(store.get(key
 let lang = store.get('lang') || (navigator.language || '').toLowerCase().split('-')[0];
 if (!TEXT[lang]) lang = 'en';
 let soundOn = store.get('sound') !== 'off';
+// The biggest number, set by a grown-up, and the hardest level that stays within it.
+const RANGES = { 5: 1, 10: 3, 20: 5 };
+let most = RANGES[store.get('most')] ? Number(store.get('most')) : MAX;
 let screen = 'home';
 let mode = null; // the button that was tapped: one game, or 'mix'
 let plan = []; // which game each question in the round comes from
@@ -184,14 +189,14 @@ function shuffle(list) {
 // The right answer plus two different numbers close to it.
 function numberChoices(answer, at = 0) {
   const near = [];
-  for (let n = Math.max(1, answer - 3); n <= Math.min(at >= BIG ? MAX : 10, answer + 3); n++) if (n !== answer) near.push(n);
+  for (let n = Math.max(1, answer - 3); n <= Math.min(at >= BIG ? MAX : 10, most, answer + 3); n++) if (n !== answer) near.push(n);
   return shuffle([answer, ...shuffle(near).slice(0, 2)]);
 }
 
 // Smallest and biggest answer at each level.
 const NUMBER_LEVELS = [[1, 3], [2, 5], [3, 7], [5, 10], [8, 15], [11, 20]];
 // Shapes and patterns have fewer levels than the number games.
-const topLevel = name => (GAMES[name].levels ?? NUMBER_LEVELS.length) - 1;
+const topLevel = name => (GAMES[name].levels ? GAMES[name].levels - 1 : RANGES[most]);
 
 function makeNumber(at) {
   const answer = random(...NUMBER_LEVELS[at]);
@@ -263,7 +268,11 @@ const ORDER_LEVELS = [
   { min: 9, max: 20, length: 5, inside: true, first: true, backwards: true },
 ];
 function makeOrder(at) {
-  const { min = 1, max, length, inside, first, backwards } = ORDER_LEVELS[at];
+  const { min = 1, length, backwards, ...rules } = ORDER_LEVELS[at];
+  const max = Math.min(rules.max, most);
+  // There are few rows of numbers up to 5, so the gap moves around more to keep them different.
+  const inside = rules.inside || most === 5;
+  const first = rules.first || (most === 5 && at > 0);
   const from = random(min, max - length + 1);
   const cells = Array.from({ length }, (_, i) => from + i);
   if (backwards && Math.random() < 0.4) cells.reverse();
@@ -281,8 +290,10 @@ const COMPARE_LEVELS = [
   { min: 10, max: 20, gap: [2, 4] },
 ];
 function makeCompare(at) {
-  const { min, max, gap } = COMPARE_LEVELS[at];
-  const size = random(...gap);
+  const { min, ...rules } = COMPARE_LEVELS[at];
+  const gap = most > 5 ? rules.gap : at ? [1, 2] : [2, 4]; // closer sizes, or there would be only a few questions up to 5
+  const max = Math.min(rules.max, most);
+  const size = random(gap[0], Math.min(gap[1], max - min));
   const small = random(min, max - size);
   const choices = shuffle([small, small + size]);
   // "Fewer" looks the same as "more" to a child who can't read, so it needs a voice.
@@ -748,6 +759,8 @@ function progressIn(name) {
 }
 function saveProgress() {
   progress[game] = { level, streak };
+  // A child held back by a smaller range keeps the level they had reached, for when it is opened up again.
+  if (level === topLevel(game) && savedNumber('level:' + game, 99) > level) return;
   store.set('level:' + game, level);
   store.set('streak:' + game, streak);
 }
@@ -796,6 +809,10 @@ function drawText() {
   $('sound').setAttribute('aria-label', t.sound);
   $('sound').setAttribute('aria-pressed', soundOn);
   $('sound').firstElementChild.textContent = soundOn ? '🔔' : '🔕';
+  $('range').hidden = screen !== 'home';
+  $('range').textContent = `1–${most}`;
+  $('range').setAttribute('aria-label', `1–${most}, ${t.upTo(most)}`);
+  if ($('range-note').textContent) $('range-note').textContent = t.upTo(most);
   all('.game').forEach(node => {
     const n = savedNumber('stars:' + node.dataset.game, 3);
     const best = node.querySelector('.best');
@@ -821,6 +838,7 @@ function drawText() {
 
 function show(name) {
   screen = name;
+  $('range-note').textContent = '';
   for (const s of ['home', 'play', 'end']) $('screen-' + s).hidden = s !== name;
   document.body.dataset.screen = name;
   tendNight();
@@ -1001,6 +1019,17 @@ $('sound').addEventListener('click', () => {
   badVoices.clear();
   sounds.start();
   say(TEXT[lang].title);
+});
+let noteTimer = 0;
+$('range').addEventListener('click', () => {
+  const sizes = Object.keys(RANGES).map(Number);
+  most = sizes[(sizes.indexOf(most) + 1) % sizes.length];
+  store.set('most', most);
+  for (const name of Object.keys(progress)) delete progress[name]; // read again within the new range
+  $('range-note').textContent = TEXT[lang].upTo(most);
+  drawText();
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { $('range-note').textContent = ''; }, 2500);
 });
 // Some browsers load their voices a moment after the page.
 synth?.addEventListener?.('voiceschanged', drawText);

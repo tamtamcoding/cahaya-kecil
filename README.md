@@ -33,10 +33,11 @@ There is also a story to read together, **Kelip and the Lost Light / Kelip dan C
 - **Quick answers:** a tap plays only a right or wrong sound, and the next question comes after half a second. After a mistake the game shows why without talking, by numbering the pictures or naming the shape, and the child can answer again at any time.
 - **The level follows the child:** three right in a row makes it harder, two misses in a row makes it easier.
 - **Up to 20:** the number games start small, reach 10 at level 4, then 15 and 20 at levels 5 and 6. Bigger groups are drawn as a full ten and the ones left over.
+- **Grown-ups set the limit:** the 1–20 button on the games menu keeps the numbers up to 5, 10 or 20. The level a child has reached is kept for when it is opened up again.
 - **Fresh questions:** each game remembers its last few questions and picks a new one that is least like them.
 - **Sound with a purpose:** short sounds only, no background music. The bell button turns all sound off.
 
-There are no accounts, ads or tracking. The language, sound setting, level and best stars are saved only on the child's device.
+There are no accounts, ads or tracking. The language, sound setting, number limit, level and best stars are saved only on the child's device.
 
 ## Play it on your computer
 

@@ -15,7 +15,9 @@ function checkQuestions() {
     let before = [];
     let last;
     const seen = {};
-    const most = at < 4 ? 10 : 20;
+    const top = Math.min(most, at < 4 ? 10 : 20);
+    const keys = new Set();
+    const answers = new Set();
     let biggest = 0;
     const places = new Set();
     for (let i = 0; i < 1500; i++) {
@@ -37,16 +39,19 @@ function checkQuestions() {
         const [a, sign, b, , c] = q.sum.map(x => (x === '?' ? q.answer : x));
         if (q.sum.filter(x => x === '?').length !== 1 || (sign === '+' ? a + b : a - b) !== c) fail('sum');
         const lands = q.hop.from + q.hop.step * q.hop.by;
-        if (q.kind === 'hop' && (lands !== q.answer || Math.max(lands, q.hop.from) > q.hop.max || Math.min(lands, q.hop.from) < q.hop.min || q.hop.min < 1 || q.hop.max > most || q.hop.max - q.hop.min > 9)) fail('hop');
+        if (q.kind === 'hop' && (lands !== q.answer || Math.max(lands, q.hop.from) > q.hop.max || Math.min(lands, q.hop.from) < q.hop.min || q.hop.min < 1 || q.hop.max > top || q.hop.max - q.hop.min > 9)) fail('hop');
       }
       if (name === 'order') {
         const shown = q.cells.map((x, k) => (k === q.gap ? q.answer : x));
         const step = shown[1] - shown[0];
-        if (Math.abs(step) !== 1 || shown.some((x, k) => (k && x - shown[k - 1] !== step) || x < 1 || x > ORDER_LEVELS[at].max)) fail('order');
+        if (Math.abs(step) !== 1 || shown.some((x, k) => (k && x - shown[k - 1] !== step) || x < 1 || x > Math.min(most, ORDER_LEVELS[at].max))) fail('order');
         if (at < 3 && step !== 1) fail('backwards too early');
-        if (at < 2 && q.gap !== q.cells.length - 1) fail('gap too early');
+        if (at < 2 && most > 5 && q.gap !== q.cells.length - 1) fail('gap too early');
       }
-      if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > most)) fail('range');
+      if (name !== 'pattern' && name !== 'shapes' && q.choices.some(c => c < 1 || c > top)) fail('range');
+      if ([q.total, ...(q.cells || [])].some(x => name !== 'pattern' && x > top)) fail('past the range');
+      keys.add(q.key);
+      answers.add(q.answer);
       if (name !== 'pattern' && name !== 'shapes') biggest = Math.max(biggest, name === 'take' ? q.total : q.answer);
       if (name === 'more' && q.answer !== (q.less ? Math.min : Math.max)(...q.choices)) fail('answer');
       if (q.kind && name !== 'shapes') seen[q.kind] = (seen[q.kind] || 0) + 1;
@@ -67,6 +72,7 @@ function checkQuestions() {
         places.add(q.answer);
       }
     }
+    if (!GAMES[name].levels && (keys.size < 3 || answers.size < 3)) throw Error(`${name} level ${at} up to ${most}: only ${keys.size} questions and ${answers.size} answers`);
     if (at === 5 && biggest !== 20) throw Error(`${name} never reaches 20`);
     // Every kind of shape question comes up about as often as the others.
     if (name === 'shapes' && (Object.keys(seen).length !== (at ? 3 : 2) || Math.min(...Object.values(seen)) < 1500 / (at ? 3 : 2) * 0.8)) throw Error('shapes kinds ' + JSON.stringify(seen));
@@ -283,6 +289,36 @@ async function checkHomePage(page, context, picture) {
   await page.click('#sound');
   await page.waitForFunction(() => night?.context === audio);
   await page.evaluate(checkQuestions);
+
+  // A grown-up picks how high the numbers go. It is kept, and no question goes past it.
+  await page.evaluate(() => { store.set('level:count', 5); progressIn('count'); });
+  for (const n of [5, 10, 20]) {
+    await page.click('#range');
+    assert.equal(await page.textContent('#range'), `1–${n}`);
+    assert.match(await page.textContent('#range-note'), new RegExp(`(up to|hingga) ${n}$`));
+    await fits(`range ${n}`);
+    // It must not cover the other buttons or the title.
+    assert(await page.evaluate(() => {
+      const box = x => document.querySelector(x).getBoundingClientRect();
+      const range = box('#range');
+      return ['#home', '#sound', '.lang', '#mix'].every(x => { const b = box(x); return b.right <= range.left || b.left >= range.right || b.bottom <= range.top || b.top >= range.bottom; });
+    }), 'the range button covers something');
+    if (n === 5) await shot('range');
+    await page.evaluate(checkQuestions);
+    await page.click('.game[data-game=count]');
+    assert(!await page.isVisible('#range') && await page.textContent('#range-note') === '');
+    assert.equal(await page.evaluate(() => level), { 5: 1, 10: 3, 20: 5 }[n]);
+    assert(await page.evaluate(() => question.answer) <= n);
+    if (n === 5) {
+      await page.evaluate(() => { streak = 2; saveProgress(); });
+      await tap(true);
+      assert.equal(await page.evaluate(() => level), 1);
+    }
+    // The level reached before is still there when the range is opened up again.
+    assert.equal(await page.evaluate(() => store.get('level:count')), '5');
+    await page.click('#home');
+  }
+  await page.evaluate(() => { store.set('level:count', 0); store.set('streak:count', 0); delete progress.count; delete recent.count; });
 
   const plan = { count: 0, find: 3, order: 2, more: 2, add: 6, take: 2, pattern: 2, shapes: 2 };
   for (const [game, misses] of Object.entries(plan)) {

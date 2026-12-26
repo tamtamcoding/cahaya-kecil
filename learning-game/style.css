@@ -115,6 +115,29 @@ main {
 }
 section { min-width: 0; }
 
+/* How high the numbers go. Only on the menu, for grown-ups to set. */
+#range { width: auto; padding: 0 12px; border-radius: 28px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+#range-note {
+  position: absolute;
+  top: 74px;
+  left: 16px;
+  z-index: 2;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+#range-note:empty { display: none; }
+@media (max-width: 480px) {
+  #range { padding: 0 9px; font-size: 18px; }
+  /* Sits right over the title for a moment, instead of half covering it. */
+  #range-note { top: 82px; left: 16px; right: 16px; padding: 24px 16px; border-radius: 34px; }
+}
+@media (max-width: 480px) and (max-height: 600px) { #range-note { top: 62px; padding: 15px 16px; } }
+
 /* Start screen */
 h1 { font-size: clamp(36px, 6vw, 50px); line-height: 1.05; margin-bottom: clamp(14px, 3.5vh, 32px); }
 /* The title is also the big play button */
